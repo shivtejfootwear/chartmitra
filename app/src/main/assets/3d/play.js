@@ -218,6 +218,11 @@
   try { if (window.Android && Android.setLandscape) Android.setLandscape(true); if (window.Android && Android.keepAwake) Android.keepAwake(true); } catch (e) {}
   const weapon = () => WEAPONS[P.wi];
   const scoped = () => P.aiming && weapon().scope && !P.veh;
+  const footCam = () => !P.veh && P.mode === 'foot' && !(P.danceT > 0) && P.hp > 0;
+  // what sits under the crosshair: a person, cop or animal within ang radians of the camera ray
+  function centerTarget(ang) { const e = cam.eye, d = K.norm([cam.at[0] - e[0], cam.at[1] - e[1], cam.at[2] - e[2]]), ca = Math.cos(ang); let best = null, bc = ca;
+    const test = (x, y, z, rng) => { const vx = x - e[0], vy = y - e[1], vz = z - e[2], l = Math.hypot(vx, vy, vz); if (l < 1.5 || l > rng) return; const c = (vx * d[0] + vy * d[1] + vz * d[2]) / l; if (c > bc) { bc = c; best = [x, y, z]; } };
+    cops.forEach((c) => { if (!c.dead) test(c.x, W.groundY(c.x, c.z) + 1.25, c.z, 80); }); people.forEach((p) => { if (p.dead > 0) return; const q = personPos(p); test(q[0], W.groundY(q[0], q[1]) + 1.2, q[1], 70); }); animals.forEach((a) => { if (!(a.dead > 0)) test(a.x, W.groundY(a.x, a.z) + a.A.h, a.z, 60); }); return best; }
 
   function nearVehicle() { if (P.inside || P.roof) return null; let best = null, bd = 1e9; vehicles.forEach((v) => { if (v.ai || v.dead) return; const d = Math.hypot(v.x - P.x, v.z - P.z), lim = v.type === 'boat' ? 6.5 : v.type === 'bike' ? 3.2 : 4.8; if (d < lim && d < bd) { bd = d; best = v; } }); return best; }
   function action() {
@@ -227,20 +232,17 @@
     if (mission.kind === 'getin' && v === pinkCar) done(100);
   }
   function jump() { const gy = P.inside ? 0 : P.roof ? roofY(P.roof, P.x, P.z) : W.groundY(P.x, P.z); if (!P.veh && P.mode === 'foot' && P.y <= gy + 0.05) P.vy = 5.2; }
-  let fireCd = 0;
+  let fireCd = 0, dotHint = 0;
   function fire() {
     if (P.veh || P.mode === 'swim' || P.reload > 0 || fireCd > 0) return;
     const wp = weapon(); if (P.ammo[P.wi] <= 0) { P.reload = wp.reload; return; }
     P.ammo[P.wi]--; if (P.ammo[P.wi] === 0) P.reload = wp.reload; fireCd = wp.rate; flashT = 0.06; SND.shot(wp.id, 0);
     let o, d;
     if (P.aiming) { o = cam.eye.slice(); d = K.norm([cam.at[0] - cam.eye[0], cam.at[1] - cam.eye[1], cam.at[2] - cam.eye[2]]); P.yaw = camYaw; const sp = scoped() ? 0.002 : spread + (P.moveSp > 0 ? 0.02 : 0.004); d = K.norm([d[0] + (Math.random() - 0.5) * sp, d[1] + (Math.random() - 0.5) * sp, d[2] + (Math.random() - 0.5) * sp]); }
-    else { // hip fire with light auto aim
-      let best = null, bs = 0.94; const f0 = fwd(P.yaw);
-      people.forEach((p) => { if (p.dead > 0) return; const q = personPos(p), dx = q[0] - P.x, dz = q[1] - P.z, dl = Math.hypot(dx, dz); if (dl > 35 || dl < 0.5) return; const c = (dx * f0[0] + dz * f0[1]) / dl; if (c > bs) { bs = c; best = [q[0], q[1], W.groundY(q[0], q[1]) + 1.1]; } });
-      animals.forEach((a) => { if (a.dead > 0) return; const dx = a.x - P.x, dz = a.z - P.z, dl = Math.hypot(dx, dz); if (dl > 35 || dl < 0.5) return; const c = (dx * f0[0] + dz * f0[1]) / dl; if (c > bs) { bs = c; best = [a.x, a.z, W.groundY(a.x, a.z) + a.A.h]; } });
-      cops.forEach((cp) => { if (cp.dead) return; const dx = cp.x - P.x, dz = cp.z - P.z, dl = Math.hypot(dx, dz); if (dl > 45 || dl < 0.5) return; const c = (dx * f0[0] + dz * f0[1]) / dl + 0.04; if (c > (CFG.assist ? 0.86 : bs) && c > bs - 0.08) { bs = c; best = [cp.x, cp.z, W.groundY(cp.x, cp.z) + 1.2]; } });
-      o = [P.x, P.y + 1.4, P.z]; const tx = best ? best[0] - P.x : f0[0], tz = best ? best[1] - P.z : f0[1], hl = Math.hypot(tx, tz); d = K.norm([tx / hl, best ? (best[2] - o[1]) / hl : 0, tz / hl]);
-      if (best) P.yaw = Math.atan2(tx, tz);
+    else { // ready fire: the bullet follows the screen-centre dot; a target right under the dot pulls it in
+      const e = cam.eye; d = K.norm([cam.at[0] - e[0], cam.at[1] - e[1], cam.at[2] - e[2]]); const tp = Math.max(0, (P.x - e[0]) * d[0] + (P.y + 1.4 - e[1]) * d[1] + (P.z - e[2]) * d[2]); o = [e[0] + d[0] * tp, e[1] + d[1] * tp, e[2] + d[2] * tp];
+      const tg = centerTarget(CFG.assist ? 0.075 : 0.03); if (tg) d = K.norm([tg[0] - o[0], tg[1] - o[1], tg[2] - o[2]]);
+      const sp = spread * 0.6 + (P.moveSp > 5 ? 0.025 : P.moveSp > 0 ? 0.012 : 0.004); d = K.norm([d[0] + (Math.random() - 0.5) * sp, d[1] + (Math.random() - 0.5) * sp, d[2] + (Math.random() - 0.5) * sp]); P.yaw = camYaw;
     }
     let len = wp.range; const dh = Math.hypot(d[0], d[2]) || 1e-6;
     len = Math.min(len, W.rayWall(o[0], o[2], d[0] / dh, d[2] / dh, wp.range * dh, P.roof ? P.roof.col : null) / dh);
@@ -296,17 +298,17 @@
     if (!P.veh) {
       const cf = fwd(camYaw), cr = [-cf[1], cf[0]];
       const mx = cf[0] * -joy.y + cr[0] * joy.x, mz = cf[1] * -joy.y + cr[1] * joy.x, ml = Math.hypot(mx, mz);
-      const swim = P.mode === 'swim', sp = (swim ? 3.4 : P.aiming ? 3.2 : jl > 0.8 ? 8.6 : 4.8) * Math.min(1, jl);
+      const swim = P.mode === 'swim', firing = !swim && (fireCd > -0.6 || hold.bFire || hold.bFire2), sp = (swim ? 3.4 : P.aiming ? 4.4 : firing ? (jl > 0.8 ? 6.4 : 4.4) : jl > 0.8 ? 8.6 : 4.8) * Math.min(1, jl);
       P.moveSp = ml > 0.05 ? sp : 0;
       if (ml > 0.05) {
         const nx = P.x + mx / ml * sp * dt, nz = P.z + mz / ml * sp * dt;
         if (P.inside || P.roof) { const m2 = roomMove(nx, nz); if (m2) { P.x = m2[0]; P.z = m2[1]; } else { const m3 = roomMove(nx, P.z); if (m3) P.x = m3[0]; else { const m4 = roomMove(P.x, nz); if (m4) P.z = m4[1]; } } }
         else { if (!W.blocked(nx, P.z, 0.4) && !vehBlock(nx, P.z)) P.x = nx; if (!W.blocked(P.x, nz, 0.4) && !vehBlock(P.x, nz)) P.z = nz; }
-        if (!P.aiming) P.yaw = angLerp(P.yaw, Math.atan2(mx, mz), Math.min(1, dt * 12));
+        if (!P.aiming && !firing) P.yaw = angLerp(P.yaw, Math.atan2(mx, mz), Math.min(1, dt * 12));
         const ow = P.walk; P.walk += dt * (sp > 5 ? 9.5 : 7) * Math.min(1, jl + 0.2);
         if (Math.floor(ow / Math.PI) !== Math.floor(P.walk / Math.PI)) SND.step(swim ? 'water' : surface(P.x, P.z), sp > 5);
-      } else P.walk = lerp(P.walk, Math.round(P.walk / Math.PI) * Math.PI, dt * 8);
-      if (P.aiming) P.yaw = angLerp(P.yaw, camYaw, Math.min(1, dt * 20));
+      } else { P.walk = lerp(P.walk, Math.round(P.walk / Math.PI) * Math.PI, dt * 8); if (P.mode === 'foot' && !(P.danceT > 0) && punchT <= 0) P.yaw = angLerp(P.yaw, camYaw, Math.min(1, dt * 6)); }
+      if (P.aiming || (P.mode === 'foot' && (fireCd > -0.6 || hold.bFire || hold.bFire2))) P.yaw = angLerp(P.yaw, camYaw, Math.min(1, dt * 18));
       const wasSwim = P.mode === 'swim'; P.mode = P.inside || P.roof || W.isLand(P.x, P.z) ? 'foot' : 'swim'; if (P.mode === 'swim') { P.aiming = false; if (!wasSwim) SND.splash(); }
       if (P.mode === 'foot') { const gy = P.inside ? 0 : P.roof ? roofY(P.roof, P.x, P.z) : W.groundY(P.x, P.z); P.vy -= 15 * dt; P.y = Math.max(gy, P.y + P.vy * dt); if (P.y <= gy + 0.001) { P.vy = 0; P.y = lerp(P.y, gy, Math.min(1, dt * 20)); } } else { P.y = lerp(P.y, W.waterSurf(P.x, P.z) - 0.3, dt * 4); P.vy = 0; }
       if (!P.inside) { P.x = clamp(P.x, -2000, 900); P.z = clamp(P.z, -1000, 1000); }
@@ -396,11 +398,11 @@
       c.yaw = angLerp(c.yaw, Math.atan2(dx, dz), Math.min(1, dt * 6));
       const shoot = P.wanted >= 2 && los && d < 32 && d > 3.5 && !P.inside;
       c.aim = shoot;
-      if (shoot && !c.wasAim) c.fireCd = Math.max(c.fireCd, 1.1 + Math.random() * 0.8); c.wasAim = shoot;
-      if (shoot) { c.sp = 0; c.fireCd -= dt; if (c.fireCd <= 0) { c.fireCd = 1.5 + Math.random() * 1.1; const gy = W.groundY(c.x, c.z);
+      if (shoot && !c.wasAim) c.fireCd = Math.max(c.fireCd, 2.0 + Math.random() * 1.0); c.wasAim = shoot;
+      if (shoot) { c.sp = 0; c.fireCd -= dt; if (c.fireCd <= 0) { c.fireCd = 2.4 + Math.random() * 1.4; const gy = W.groundY(c.x, c.z);
           tracers.push({ x: c.x, y: gy + 1.4, z: c.z, yaw: Math.atan2(dx, dz), pitch: Math.atan2((P.y + 1.2) - (gy + 1.4), d), len: d, t: 0.06 }); SND.shot('pistol', Math.hypot(c.x - cam.eye[0], c.z - cam.eye[2]));
-          const chance = 0.3 - (P.moveSp > 5 ? 0.16 : P.moveSp > 0 ? 0.07 : 0) - (P.veh ? 0.1 : 0) - (P.roof ? 0.12 : 0) - d / 120;
-          if (Math.random() < chance) { if (P.veh) damageVeh(P.veh, 5); else { P.hp -= 6; P.hurtT = 0.3; } } } }
+          const chance = 0.2 - (P.moveSp > 5 ? 0.16 : P.moveSp > 0 ? 0.07 : 0) - (P.veh ? 0.1 : 0) - (P.roof ? 0.12 : 0) - d / 120;
+          if (Math.random() < chance) { if (P.veh) damageVeh(P.veh, 5); else { P.hp -= 4; P.hurtT = 0.3; } } } }
       else if (!P.inside && d > 1.4) { const sp = d > 6 ? 5.4 : 3, nx = c.x + dx / d * sp * dt, nz = c.z + dz / d * sp * dt;
         if (!W.blocked(nx, c.z, 0.35)) c.x = nx; if (!W.blocked(c.x, nz, 0.35)) c.z = nz; c.walk += dt * (sp > 4 ? 9.5 : 7); c.sp = sp; }
       else c.sp = 0;
@@ -438,17 +440,17 @@
     const cf = fwd(camYaw), cr = [-cf[1], cf[0]], cp = Math.cos(camPitch), spp = Math.sin(camPitch);
     const tx = P.x, tz = P.z, ty = P.veh ? (P.veh.vy != null ? P.veh.vy + (P.veh.type === 'boat' ? 0.5 : 0) : 0) : P.y;
     let dist = P.veh ? [P.veh.type === 'boat' ? 11 : 8.5, 14, 4.6][camMode] : 6.2, h = P.veh ? [2.5, 4.2, 1.8][camMode] : 1.9, side = 0, fov = 1.0;
-    if (scoped()) { dist = -0.3; h = 1.66; fov = 0.22; } else if (P.aiming) { dist = 2.6; h = 1.7; side = 0.75; fov = 0.8; }
+    if (scoped()) { dist = -0.3; h = 1.66; fov = 0.22; } else if (P.aiming) { dist = 2.6; h = 1.7; side = 0.75; fov = 0.8; } else if (footCam()) { dist = 4.6; h = 1.78; side = 0.62; fov = 0.95; }
     const place = (dd) => [tx - cf[0] * dd * cp + cr[0] * side, ty + h + dd * spp, tz - cf[1] * dd * cp + cr[1] * side];
     if (P.inside) { dist = Math.min(dist, 4.2); }
     let E = place(dist); if (!P.inside && !P.roof) for (let k = 0; k < 6 && dist > 0 && W.blocked(E[0], E[2], 0.3); k++) { dist *= 0.7; E = place(dist); }
     if (P.inside) { const r = roomOf(P.inside); E[0] = clamp(E[0], r.ox - W.ROOM.w / 2 + 0.5, r.ox + W.ROOM.w / 2 - 0.5); E[2] = clamp(E[2], r.oz - W.ROOM.d / 2 + 0.5, r.oz + W.ROOM.d / 2 - 0.5); E[1] = Math.min(E[1], W.ROOM.h - 0.4); } else E[1] = Math.max(E[1], W.terrainY(E[0], E[2]) + 0.7);
     if (drunkT > 0) { const k = Math.min(1, drunkT / 4); E[0] += Math.sin(time * 1.3) * 0.5 * k; E[1] += Math.sin(time * 0.9) * 0.25 * k; }
-    const snap = P.aiming ? 1 : Math.min(1, dt * 9);
+    const snap = P.aiming ? 1 : footCam() ? Math.min(1, dt * 14) : Math.min(1, dt * 9);
     cam.eye = [lerp(cam.eye[0], E[0], snap), Math.max(0.4, lerp(cam.eye[1], E[1], snap)), lerp(cam.eye[2], E[2], snap)];
-    cam.at = P.aiming ? [cam.eye[0] + cf[0] * 10 * cp, cam.eye[1] - spp * 10, cam.eye[2] + cf[1] * 10 * cp] : [tx + cf[0] * 4, ty + h - 0.15 - spp * 3, tz + cf[1] * 4];
+    cam.at = P.aiming || footCam() ? [cam.eye[0] + cf[0] * 10 * cp, cam.eye[1] - spp * 10, cam.eye[2] + cf[1] * 10 * cp] : [tx + cf[0] * 4, ty + h - 0.15 - spp * 3, tz + cf[1] * 4];
     cam.fov = scoped() ? fov : lerp(cam.fov, fov, Math.min(1, dt * 10));
-    if (recoil > 0 && P.aiming) { cam.at[1] += recoil * 10; } if (shake > 0) { const k = shake * 0.35; cam.eye = cam.eye.map((v) => v + (Math.random() - 0.5) * k); }
+    if (recoil > 0 && (P.aiming || footCam())) { cam.at[1] += recoil * 10; } if (shake > 0) { const k = shake * 0.35; cam.eye = cam.eye.map((v) => v + (Math.random() - 0.5) * k); }
     if (swT > 0) { const up = swT > 0.75 ? (1.5 - swT) / 0.75 : swT / 0.75, cx = swT > 0.75 ? swFrom[0] : P.x, cz = swT > 0.75 ? swFrom[1] : P.z, e2 = up * up * (3 - 2 * up);
       cam.eye = [cx, 2 + e2 * 120, cz + 6 + e2 * 20]; cam.at = [cx, 0, cz]; cam.fov = 0.9; }
     if (ovr) { cam.eye = ovr[0]; cam.at = ovr[1]; cam.far = ovr[2]; cam.fov = 0.9; cam.fogK = ovr[3] || 1; } else { cam.far = GFX[CFG.gfx].far; cam.fogK = 1; }
@@ -601,10 +603,10 @@
   const GFX = [{ dpr: 1.0, sh: false, far: 220, ppl: 60 }, { dpr: 1.3, sh: true, far: 260, ppl: 80 }, { dpr: 1.7, sh: true, far: 300, ppl: 100 }, { dpr: 2.0, sh: true, far: 360, ppl: 120 }];
   let autoDpr = 0, slowT = 0, frameT = 0.016;
   function applyGfx() { const g = GFX[CFG.gfx]; R.maxDpr = Math.max(0.8, g.dpr - autoDpr); R.noShadows = !g.sh; R.resize(); }
-  function aimAssist(dt) { if (!CFG.assist || !P.aiming || P.veh) return; const f0 = fwd(camYaw); let best = null, bs = Math.cos(0.12);
+  function aimAssist(dt) { if (!CFG.assist || P.veh || !(P.aiming || fireCd > -0.5)) return; const hipK = P.aiming ? 1 : 0.6; const f0 = fwd(camYaw); let best = null, bs = Math.cos(0.12);
     const test = (x, y, z) => { const dx = x - P.x, dz = z - P.z, dl = Math.hypot(dx, dz); if (dl < 1 || dl > 70) return; const c = (dx * f0[0] + dz * f0[1]) / dl; if (c > bs) { bs = c; best = [x, y, z, dl]; } };
     cops.forEach((c) => { if (!c.dead) test(c.x, W.groundY(c.x, c.z) + 1.3, c.z); }); people.forEach((p) => { if (p.dead > 0) return; const q = personPos(p); test(q[0], W.groundY(q[0], q[1]) + 1.3, q[1]); });
-    if (!best) return; const ty = Math.atan2(best[0] - P.x, best[2] - P.z), tp = -Math.atan2(best[1] - (P.y + 1.6), best[3]); camYaw = angLerp(camYaw, ty, Math.min(1, dt * 2.2)); camPitch = lerp(camPitch, clamp(tp, -0.45, 0.6), Math.min(1, dt * 1.6)); }
+    if (!best) return; const ty = Math.atan2(best[0] - P.x, best[2] - P.z), tp = -Math.atan2(best[1] - (P.y + 1.6), best[3]); camYaw = angLerp(camYaw, ty, Math.min(1, dt * 2.2 * hipK)); camPitch = lerp(camPitch, clamp(tp, -0.45, 0.6), Math.min(1, dt * 1.6 * hipK)); }
   function setUI() { const segs = { sGfx: CFG.gfx, sFps: [30, 45, 60].indexOf(CFG.fps), sAssist: CFG.assist, sAuto: CFG.auto }; Object.keys(segs).forEach((id) => [...$(id).children].forEach((e, i) => e.classList.toggle('on', i === segs[id]))); $('sSens').value = CFG.sens; $('sAim').value = CFG.aim; }
   [['sGfx', (i) => { CFG.gfx = i; autoDpr = 0; applyGfx(); }], ['sFps', (i) => { CFG.fps = [30, 45, 60][i]; }], ['sAssist', (i) => { CFG.assist = i; }], ['sAuto', (i) => { CFG.auto = i; autoDpr = 0; applyGfx(); }]].forEach((q) => [...$(q[0]).children].forEach((e, i) => e.addEventListener('click', () => { q[1](i); persist(); setUI(); })));
   $('sSens').addEventListener('input', (e) => { CFG.sens = +e.target.value; persist(); }); $('sAim').addEventListener('input', (e) => { CFG.aim = +e.target.value; persist(); });
@@ -647,7 +649,7 @@
     const L = [];
     if (!window.NCnoPeople) vehicles.forEach((v) => { if (Math.hypot(v.x - cam.eye[0], v.z - cam.eye[2]) >= 230) return; let vy, pit = 0; if (v.type === 'boat') vy = W.waterSurf(v.x, v.z) - 0.5 + Math.sin(time * 2 + v.x) * 0.06; else if (v.route) { vy = v.y; pit = v.pitch || 0; } else { const f = fwd(v.yaw), a = W.terrainY(v.x + f[0] * 1.8, v.z + f[1] * 1.8), b = W.terrainY(v.x - f[0] * 1.8, v.z - f[1] * 1.8); vy = (a + b) / 2; pit = Math.atan2(a - b, 3.6); } v.vy = vy; L.push({ m: v.mesh, M: mul(T(v.x, vy, v.z), mul(Ry(v.yaw), mul(Rx(-pit), K.mat.Rz(v.lean || 0)))) }); });
     if (P.veh && P.veh.type === 'bike') { const v = P.veh, l2 = []; W.drawChar(l2, hero(), 0, 0, 0, 0, 0, 'ride', null, 0); const B = mul(T(v.x, v.vy || 0, v.z), mul(Ry(v.yaw), K.mat.Rz(v.lean || 0))); l2.forEach((d) => L.push({ m: d.m, M: mul(B, d.M), noShadow: d.noShadow })); }
-    if (!P.veh && !scoped()) { const dance = P.danceT > 0, md = P.mode === 'swim' ? 'swim' : punchT > 0 ? 'aim' : dance ? 'walk' : P.aiming ? 'aim' : P.moveSp > 5 ? 'run' : P.moveSp > 0 ? 'walk' : 'idle'; heroLook(cur); const air = P.mode === 'foot' && P.y > W.groundY(P.x, P.z) + 0.35; let hc = 'idle', hs = 1; if (P.hp <= 0) hc = 'death'; else if (punchT > 0) hc = 'punch'; else if (air) hc = 'jump'; else if (P.aiming || fireCd > -0.25) hc = 'shoot'; else if (P.moveSp > 3.2) { hc = 'run'; hs = clamp(P.moveSp / 6.5, 0.8, 1.5); } else if (P.moveSp > 0) { hc = 'walk'; hs = Math.max(0.7, P.moveSp / 1.6); } else if (dance) hc = 'kick';
+    if (!P.veh && !scoped()) { const dance = P.danceT > 0, md = P.mode === 'swim' ? 'swim' : punchT > 0 ? 'aim' : dance ? 'walk' : P.aiming ? 'aim' : P.moveSp > 5 ? 'run' : P.moveSp > 0 ? 'walk' : 'idle'; heroLook(cur); const air = P.mode === 'foot' && P.y > W.groundY(P.x, P.z) + 0.35; let hc = 'idle', hs = 1; if (P.hp <= 0) hc = 'death'; else if (punchT > 0) hc = 'punch'; else if (air) hc = 'jump'; else if ((P.aiming || fireCd > -0.25) && !(P.moveSp > 0)) hc = 'shoot'; else if (P.moveSp > 3.2) { hc = 'run'; hs = clamp(P.moveSp / 6.5, 0.8, 1.5); } else if (P.moveSp > 0) { hc = 'walk'; hs = Math.max(0.7, P.moveSp / 1.6); } else if (dance) hc = 'kick';
       if (!skDraw(L, heroSk[cur], P.x, P.y, P.z, P.yaw, hc, hs, punchT > 0 || dance || P.mode === 'swim' ? null : weapon().id, P.aiming ? camPitch * 0.9 : 0.05)) W.drawChar(L, hero(), P.x, P.y + (dance ? Math.abs(Math.sin(time * 7)) * 0.08 : 0), P.z, dance ? P.yaw + Math.sin(time * 2.2) * 1.4 : P.yaw, dance ? time * 7 : P.walk, md, punchT > 0 || dance ? null : weapon().id, P.aiming ? -camPitch : 0); }
     { const ds = []; animals.forEach((a) => { if (a.skm) { const d = Math.hypot(a.x - cam.eye[0], a.z - cam.eye[2]); if (d < 75) ds.push(d); } }); ds.sort((p, q) => p - q); anCut = ds.length > AN_MAX ? ds[AN_MAX - 1] : 75; }
     if (!P.inside) { animals.forEach((a) => { if (Math.abs(a.x - cam.eye[0]) < 120 && Math.abs(a.z - cam.eye[2]) < 120) drawAnimal(L, a, a.x, W.groundY(a.x, a.z), a.z); });
@@ -709,7 +711,7 @@
     const hh = Math.floor(hour), mn = Math.floor((hour - hh) * 60); $('clock').textContent = String(hh).padStart(2, '0') + ':' + String(mn).padStart(2, '0');
     ['bFire', 'bFire2', 'bJump', 'bAim', 'bWeap'].forEach((id) => { $(id).style.display = onFoot ? 'grid' : 'none'; });
     $('bAim').classList.toggle('on', P.aiming);
-    $('cross').style.display = P.aiming && !scoped() ? 'block' : 'none'; $('scope').style.display = scoped() ? 'block' : 'none';
+    const showX = footCam() && !scoped(); $('cross').style.display = showX ? 'block' : 'none'; if (showX) { $('cross').classList.toggle('hot', !!centerTarget(CFG.assist ? 0.075 : 0.03)); $('cross').classList.toggle('ads', P.aiming); if (!dotHint) { dotHint = 1; toast('RED DOT = WHERE YOUR BULLETS GO'); } } $('scope').style.display = scoped() ? 'block' : 'none';
     $('hitm').style.opacity = hitT > 0 ? 1 : 0;
     const s = 0.42, cx = 60, cy = 60, cc = Math.cos(camYaw), sc = Math.sin(camYaw);
     mm.save(); mm.clearRect(0, 0, 120, 120); mm.beginPath(); mm.arc(cx, cy, 58, 0, 7); mm.clip(); mm.fillStyle = '#1F5C8C'; mm.fillRect(0, 0, 120, 120);
@@ -736,7 +738,7 @@
     cops.forEach((c) => { if (c.dead) return; const d = Math.hypot(c.x - P.x, c.z - P.z); if (d < 45 || c.barT > 0) bar(c.x, W.groundY(c.x, c.z) + 2.2, c.z, c.hp, 'POLICE'); });
     people.forEach((p) => { if (p.dead > 0 || !(p.barT > 0)) return; p.barT -= 1 / 60; const q = personPos(p); bar(q[0], W.groundY(q[0], q[1]) + 2.2, q[1], p.hp); });
     animals.forEach((a) => { if (a.dead > 0 || !(a.barT > 0)) return; bar(a.x, W.groundY(a.x, a.z) + a.A.h + 0.9, a.z, a.hp / a.A.hp * 100); });
-    if (!P.veh && P.aiming) { const cr = $('cross'); cr.style.transform = `translate(-50%,-50%) scale(${1 + spread * 14})`; }
+    if (!P.veh) { const cr = $('cross'); cr.style.transform = `translate(-50%,-50%) scale(${(P.aiming ? 1 : 1.25) + spread * 14 + (P.moveSp > 0 && !P.aiming ? 0.25 : 0)})`; }
     const rn = P.inside ? 0 : wx[1]; if (rn > 0.05) { const n = Math.floor(rn * (wx[3] > 0.5 ? 340 : 200)); og.strokeStyle = 'rgba(200,215,255,.42)'; og.lineWidth = 1.2; og.beginPath();
       for (let k = 0; k < n; k++) { const x = Math.random() * w, y = Math.random() * h, l = 14 + Math.random() * 18; og.moveTo(x, y); og.lineTo(x - l * 0.25, y + l); } og.stroke(); }
     if (lightT > 0 && !P.inside) { og.fillStyle = `rgba(230,235,255,${Math.min(0.75, lightT * 2.2)})`; og.fillRect(0, 0, w, h); }

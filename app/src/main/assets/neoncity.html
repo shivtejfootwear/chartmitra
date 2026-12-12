@@ -41,7 +41,9 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #cross i{position:absolute;background:#fff;box-shadow:0 0 3px #000}
 #cross i:nth-child(1){left:-1px;top:-18px;width:2px;height:10px}#cross i:nth-child(2){left:-1px;top:8px;width:2px;height:10px}
 #cross i:nth-child(3){left:-18px;top:-1px;width:10px;height:2px}#cross i:nth-child(4){left:8px;top:-1px;width:10px;height:2px}
-#cross b{position:absolute;left:-2px;top:-2px;width:4px;height:4px;border-radius:50%;background:#FF3B5C}
+#cross b{position:absolute;left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;background:#FF2B4A;box-shadow:0 0 0 1.5px #fff,0 0 4px #000}
+#cross i{opacity:.85}#cross.ads i{opacity:1}
+#cross.hot b{background:#FF0000;left:-4px;top:-4px;width:8px;height:8px;box-shadow:0 0 0 2px #fff,0 0 8px #FF0000}#cross.hot i{background:#FF3B3B}
 #scope{position:fixed;inset:0;pointer-events:none;display:none;z-index:5}
 #scope .lens{position:absolute;left:50%;top:50%;width:min(86vh,86vw);height:min(86vh,86vw);transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 0 0 200vmax #000,inset 0 0 40px 10px rgba(0,0,0,.8);border:4px solid #111}
 #scope .h{position:absolute;left:0;right:0;top:50%;height:1.5px;background:#000}#scope .v{position:absolute;top:0;bottom:0;left:50%;width:1.5px;background:#000}
