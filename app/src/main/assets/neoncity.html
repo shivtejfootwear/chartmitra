@@ -112,6 +112,9 @@ body.menu .btn,body.menu .dbtn,body.menu #joy,body.menu .mission,body.menu #cros
 #bCam{left:calc(max(26px,env(safe-area-inset-left)) + 212px)!important;bottom:54px!important}
 body.driving #heroSw,body.driving #bPhone{display:none!important}
 #bFire2{left:calc(max(14px,env(safe-area-inset-left)) + 196px);bottom:118px;width:68px;height:68px;background:radial-gradient(circle at 40% 30%,#FF8A9A,#E8283C 60%,#8A0A18);box-shadow:0 0 16px rgba(255,40,60,.5);border:2px solid rgba(255,255,255,.8)}
+#bPunch{right:calc(max(34px,env(safe-area-inset-right)) + 186px);bottom:100px;width:62px;height:62px;flex-direction:column;font-size:20px;background:radial-gradient(circle at 40% 30%,#FFC07A,#FF7A1A 60%,#8A3A0A);border:2px solid rgba(255,255,255,.8)}#bPunch small{font-size:8px;font-weight:900}
+#vhp{position:fixed;left:50%;transform:translateX(-50%);bottom:max(84px,calc(env(safe-area-inset-bottom) + 84px));width:150px;padding:6px 10px;border-radius:12px;background:rgba(20,10,40,.72);color:#fff;font:900 11px Inter,sans-serif;pointer-events:none;z-index:6}#vhp i{display:block;height:7px;border-radius:4px;margin-top:4px;width:100%;background:#3BFF7A}
+#bRadio{left:calc(max(26px,env(safe-area-inset-left)) + 212px);bottom:118px;width:52px;height:52px;border-radius:50%;font-size:22px}
 [hidden]{display:none!important}
 </style></head>
 <body>
@@ -137,6 +140,7 @@ body.driving #heroSw,body.driving #bPhone{display:none!important}
 </div>
 <div id="joy" class="glass"><div id="knob"></div></div>
 <button id="bJump" class="btn glass">JUMP</button>
+<button id="bPunch" class="btn" aria-label="Punch" style="display:none">✊<small>PUNCH</small></button>
 <button id="bFire2" class="btn" aria-label="Fire (left)"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg></button>
 <button id="bFire" class="btn" aria-label="Fire"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg></button>
 <button id="bAct" class="btn">GET IN</button>
@@ -175,6 +179,8 @@ body.driving #heroSw,body.driving #bPhone{display:none!important}
   <button id="phClose" aria-label="Close phone"></button>
 </div></div>
 <div id="drive">
+<div id="vhp"><b>CAR 100%</b><i></i></div>
+<button id="bRadio" class="dbtn glass" aria-label="Radio">📻</button>
 <button id="bL" class="dbtn glass" aria-label="Steer left"><svg width="46" height="46" viewBox="0 0 24 24"><path d="M15 4L6 12l9 8z" fill="#fff"/></svg></button>
 <button id="bR" class="dbtn glass" aria-label="Steer right"><svg width="46" height="46" viewBox="0 0 24 24"><path d="M9 4l9 8-9 8z" fill="#fff"/></svg></button>
 <button id="bCam" class="dbtn glass" aria-label="Change camera"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
@@ -191,9 +197,11 @@ body.driving #heroSw,body.driving #bPhone{display:none!important}
 <div id="toast"></div>
 <div class="hint" id="hint">Left side: move · Right side: drag to look</div>
 <div id="err" hidden>This phone does not support 3D (WebGL2). Please update Android System WebView from Play Store.</div>
+<script src="pause.js"></script>
 <script src="3d/km3d.js"></script>
 <script src="3d/city.js"></script>
 <script src="3d/world2.js"></script>
+<script src="3d/world3.js"></script>
 <script src="3d/sound.js"></script>
 <script src="3d/play.js"></script>
 </body></html>

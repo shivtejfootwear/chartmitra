@@ -71,5 +71,46 @@
     S.engG.gain.setTargetAtTime(st.veh ? 0.07 + (st.gas ? 0.05 : 0) : 0, t, 0.1);
     const sir = st.siren || 0; S.siren.g.gain.setTargetAtTime(sir * 0.06, t, 0.3); S.siren.os.frequency.setTargetAtTime(700 + 260 * Math.sign(Math.sin(t * 5)), t, 0.03);
   };
+
+  // ---------- punches, cash, animals, jets ----------
+  S.whoosh = function () { if (S.ready) burst(0.18, 'bandpass', 900, 1.2, 0.16, 0.03); };
+  S.punch = function () { if (!S.ready) return; thump(120, 0.18, 0.7); burst(0.09, 'lowpass', 1300, 0.8, 0.45, 0.002); };
+  S.cash = function () { if (!S.ready) return; [1318, 1760].forEach((f, i) => { const os = ac.createOscillator(), g = ac.createGain(), t = now() + i * 0.07; os.type = 'square'; os.frequency.value = f; g.gain.setValueAtTime(0.07, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.15); os.connect(g); g.connect(master); os.start(t); os.stop(t + 0.17); }); };
+  S.animal = function (kind, mood, dist) {
+    if (!S.ready) return; const v = Math.min(1, 1.2 / (1 + (dist || 0) / 10)) * (mood ? 1 : 0.55), t = now(), k = mood === 2 ? 1.6 : mood === 1 ? 1.15 : 1;
+    const voice = (f0, f1, dur, vib, vibR, bright) => { const os = ac.createOscillator(), g = ac.createGain(), fl = ac.createBiquadFilter(), l = ac.createOscillator(), lg = ac.createGain(); os.type = 'sawtooth'; os.frequency.setValueAtTime(f0, t); os.frequency.linearRampToValueAtTime(f1, t + dur);
+      l.frequency.value = vibR; lg.gain.value = vib; l.connect(lg); lg.connect(os.frequency); fl.type = 'bandpass'; fl.frequency.value = f0 * (bright || 3); fl.Q.value = 1.1;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * 0.4, t + 0.05); g.gain.setValueAtTime(v * 0.4, t + dur * 0.7); g.gain.exponentialRampToValueAtTime(0.001, t + dur); os.connect(fl); fl.connect(g); g.connect(master); os.start(t); l.start(t); os.stop(t + dur + 0.05); l.stop(t + dur + 0.05); };
+    if (kind === 'sheep') voice(330 * (mood ? 1.2 : 1), 280, 0.7 * k, 45, 23); else if (kind === 'goat') voice(430, 360, 0.6 * k, 75, 29, 4); else if (kind === 'cow') voice(150, 112, 1.4 * k, 6, 5, 2.5); else if (kind === 'camel') voice(110, 70, 1.0 * k, 30, 12, 2);
+    else for (let i = 0; i < (mood ? 6 : 3); i++) { const os = ac.createOscillator(), g = ac.createGain(), tt = t + i * (mood ? 0.09 : 0.14); os.type = 'square'; os.frequency.setValueAtTime(mood ? 950 : 640, tt); os.frequency.exponentialRampToValueAtTime(mood ? 1600 : 420, tt + 0.08); g.gain.setValueAtTime(v * 0.12, tt); g.gain.exponentialRampToValueAtTime(0.001, tt + 0.1); os.connect(g); g.connect(master); os.start(tt); os.stop(tt + 0.12); }
+    if (mood) burst(0.12, 'lowpass', 700, 0.7, 0.45 * v, 0.002);
+  };
+  S.jet = function (lvl) { if (!S.ready) return; if (!S.jetL) { S.jetL = loopNoise('lowpass', 800, 0.6); const os = ac.createOscillator(), g = ac.createGain(), f = ac.createBiquadFilter(); os.type = 'sawtooth'; os.frequency.value = 1900; f.type = 'bandpass'; f.frequency.value = 2300; f.Q.value = 6; g.gain.value = 0; os.connect(f); f.connect(g); g.connect(master); os.start(); S.jetW = g; }
+    const t = now(); S.jetL.g.gain.setTargetAtTime(lvl * lvl * 0.9, t, 0.3); S.jetW.gain.setTargetAtTime(lvl * lvl * 0.04, t, 0.3); };
+  // ---------- music: a small step sequencer for the club, the bar and the car radio ----------
+  const MUS = {
+    club: { bpm: 124, key: 57, kick: 'x...x...x...x...', snare: '....x.......x...', hat: '..x...x...x...x.', bass: [0, null, 12, 0, null, 0, 12, null, -2, null, 10, -2, 3, null, 15, 3], chords: [[0, 3, 7], [-2, 2, 5], [3, 7, 10], [-4, 0, 3]], chordAt: '..x...x...x...x.', lead: [12, null, 15, null, 19, 17, 15, null], wave: 'sawtooth' },
+    lounge: { bpm: 86, key: 50, kick: 'x.........x.....', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.', bass: [0, null, null, 7, null, null, 5, null, 3, null, null, 10, null, null, 7, null], chords: [[0, 4, 7, 11], [5, 9, 12, 16], [2, 5, 9, 12], [7, 11, 14, 17]], chordAt: 'x.......x.......', lead: [], wave: 'triangle', soft: true },
+    neon: { bpm: 108, key: 52, kick: 'x...x...x...x...', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.', bass: [0, 0, 12, 0, 0, 0, 12, 0, -4, -4, 8, -4, -2, -2, 10, -2], chords: [[0, 3, 7], [-4, 0, 3], [-2, 2, 5], [-5, -2, 2]], chordAt: 'x.......x.......', lead: [12, 15, 19, 24, 19, 15, 12, 15], wave: 'square' },
+    beach: { bpm: 90, key: 55, kick: '..x.......x.....', snare: '........x.......', hat: '..x...x...x...x.', bass: [0, null, null, 0, 7, null, 5, null, 3, null, null, 3, 5, null, 7, null], chords: [[0, 4, 7], [5, 9, 12], [7, 11, 14], [5, 9, 12]], chordAt: '..x...x...x...x.', lead: [], wave: 'square' },
+    desi: { bpm: 100, key: 62, kick: 'x..x..x.x..x.x..', snare: '......x.......x.', hat: 'x.xx.xx.x.xx.xx.', bass: [0, null, null, 0, null, null, 7, null, 0, null, null, 0, null, 5, 7, null], chords: [], chordAt: '', lead: [12, 14, 16, 19, 21, 19, 16, 14, 12, null, 9, null, 12, 14, 12, null], wave: 'square', pluck: true }
+  };
+  let musG, musStyle = null, musStep = 0, musNext = 0;
+  const nf = (n) => 440 * Math.pow(2, (n - 69) / 12);
+  function mNote(n, t, dur, type, vol, cut) { const os = ac.createOscillator(), g = ac.createGain(), f = ac.createBiquadFilter(); os.type = type; os.frequency.value = nf(n); f.type = 'lowpass'; f.frequency.value = cut; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + dur); os.connect(f); f.connect(g); g.connect(musG); os.start(t); os.stop(t + dur + 0.05); }
+  function mNoise(t, dur, type, freq, vol) { const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); src.buffer = noiseBuf; f.type = type; f.frequency.value = freq; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); src.connect(f); f.connect(g); g.connect(musG); src.start(t, Math.random() * 2); src.stop(t + dur + 0.05); }
+  function mKick(t, soft) { const os = ac.createOscillator(), g = ac.createGain(); os.frequency.setValueAtTime(soft ? 90 : 130, t); os.frequency.exponentialRampToValueAtTime(42, t + 0.22); g.gain.setValueAtTime(soft ? 0.5 : 0.95, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.3); os.connect(g); g.connect(musG); os.start(t); os.stop(t + 0.32); }
+  S.music = function (style, vol) {
+    if (!S.ready) return; if (!musG) { musG = ac.createGain(); musG.gain.value = 0; musG.connect(master); }
+    musG.gain.setTargetAtTime(style ? vol * 0.32 : 0, now(), 0.4); if (!style) { musStyle = null; return; }
+    const M = MUS[style]; if (style !== musStyle) { musStyle = style; musStep = 0; musNext = now() + 0.05; }
+    const sd = 60 / M.bpm / 4;
+    while (musNext < now() + 0.2) { const i = musStep % 16, t = musNext, bar = Math.floor(musStep / 16) % 4;
+      if (M.kick[i] === 'x') mKick(t, M.soft); if (M.snare[i] === 'x') mNoise(t, M.soft ? 0.08 : 0.16, 'bandpass', 1900, M.soft ? 0.12 : 0.3); if (M.hat[i] === 'x') mNoise(t, 0.04, 'highpass', 7500, M.soft ? 0.05 : 0.1);
+      const b = M.bass[i]; if (b != null) mNote(M.key - 12 + b + (M.chords.length ? M.chords[bar][0] : 0), t, sd * 1.8, 'sawtooth', 0.22, 500);
+      if (M.chordAt[i] === 'x' && M.chords.length) M.chords[bar].forEach((c) => mNote(M.key + 12 + c, t, M.soft ? sd * 7 : sd * 1.4, M.wave === 'square' ? 'square' : 'triangle', M.soft ? 0.07 : 0.05, M.soft ? 1800 : 2600));
+      if (M.lead.length && i % 2 === 0) { const ln = M.lead[(musStep / 2) % M.lead.length]; if (ln != null) mNote(M.key + 12 + ln, t, M.pluck ? sd * 1.2 : sd * 1.8, M.wave, M.pluck ? 0.09 : 0.05, M.pluck ? 3200 : 2200); }
+      musStep++; musNext += sd; }
+  };
   window.NCSound = S;
 })();

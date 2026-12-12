@@ -72,7 +72,7 @@
     return (A[k] * (1 - u) + A[k + NZ] * u) * (1 - v) + (A[k + 1] * (1 - u) + A[k + NZ + 1] * u) * v; };
   W.terrainY = (x, z) => inCity(x, z) ? 0 : Math.max(-3, sampleArr(H, x, z, 0));
   const landAt = (x, z) => sampleArr(LD, x, z, 0);
-  const roadDist = (x, z) => sampleArr(RD, x, z, 999);
+  const roadDist = (x, z) => sampleArr(RD, x, z, 999); W.roadDist = roadDist;
   function buildRaster() {
     for (let i = 0; i < NX; i++) for (let j = 0; j < NZ; j++) { const x = X0 + i * CS, z = Z0 + j * CS, k = i * NZ + j; LD[k] = inPoly(x, z, W.COAST) ? 1 : 0; H[k] = LD[k] ? base(x, z) : -2.5; DS[k] = LD[k] ? 9999 : 0; }
     let q = []; for (let k = 0; k < N; k++) if (!LD[k]) q.push(k);
@@ -332,6 +332,7 @@
         plane(-950, 664, '#C8342A'); plane(-880, 664, '#22A6C8'); });
       col(-960, 615, -880, 649); col(-863, 637, -857, 643); [-1050, -1005].forEach((x) => col(x - 19, 616, x + 19, 648)); col(-967, 662, -935, 666); col(-897, 662, -865, 666);
       W.zones.push([-960, 652, -880, 657, 'city']); }
+    if (W.buildLife) W.buildLife(R, chunkOf);
     W.mapImage();
   };
   // ---------- pre-drawn island map for the mini-map, full map and phone ----------

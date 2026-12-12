@@ -41,8 +41,8 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); web.saveState(out); }
-    @Override protected void onPause() { super.onPause(); web.onPause(); }
-    @Override protected void onResume() { super.onResume(); web.onResume(); }
+    @Override protected void onPause() { super.onPause(); try { web.evaluateJavascript("window.kmPause&&kmPause(true)", null); } catch (Exception e) { } web.onPause(); web.pauseTimers(); }
+    @Override protected void onResume() { super.onResume(); web.resumeTimers(); web.onResume(); try { web.evaluateJavascript("window.kmPause&&kmPause(false)", null); } catch (Exception e) { } }
 
     @Override
     public void onBackPressed() {
