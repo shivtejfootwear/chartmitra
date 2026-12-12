@@ -89,11 +89,43 @@
     W.bldgs.push({ type: 'terminal', region: 'airport', cx: -920, cz: 632, w: 80, d: 34, h: 11, door: [-920, 651], stairs: null, tops: [] });
     W.POI.push(['AIRPORT', -920, 660, '#22A6C8'], ['BOAT RACE', W.RACE_DOCK[0], W.RACE_DOCK[1], '#FFD24A'], ['OLD FORT', P.FORT[0], P.FORT[1] + 45, '#C98A4E']);
     { const m = chunkOf(-920, 640); neon(m, 'AIRPORT', -920, 9.2, 649.6, 0.22, '#22E6FF'); }
+    // ---------- grass tufts and wild flowers on the hills (drawn near the player) ----------
+    const near = {}; const nearChunk = (x, z) => { const ix = Math.floor(x / 120), iz = Math.floor(z / 120), k = ix + ',' + iz; if (!near[k]) { near[k] = new K.Mesh(); near[k].noShadow = true; near[k].box0 = [ix * 120, iz * 120, ix * 120 + 120, iz * 120 + 120, 150]; } return near[k]; };
+    const GC = [K.hex('#4E8A34'), K.hex('#6A9A3A'), K.hex('#3E7A2E'), K.hex('#8AA448')];
+    const tuft = (m, x, y, z, h) => { const c = GC[Math.floor(rnd() * 4)], a = rnd() * 3.14; for (let q = 0; q < 2; q++) { const dx = Math.cos(a + q * 1.57) * 0.35, dz = Math.sin(a + q * 1.57) * 0.35, tx = (rnd() - 0.5) * 0.2;
+      m.tri([x - dx, y, z - dz], [x + dx, y, z + dz], [x + tx, y + h, z + tx], [0, 1, 0], c, MT.LEAF); m.tri([x - dx * 0.6, y, z - dz * 0.6], [x + dx * 0.6, y, z + dz * 0.6], [x - tx, y + h * 0.75, z + tx], [0, 1, 0], c, MT.LEAF); } };
+    const FL = ['#FFD24A', '#FF5FA2', '#FFFFFF', '#B388FF', '#FF7043'];
+    for (let k = 0; k < 9000; k++) { const a = rnd() * 6.283, r = Math.sqrt(rnd()) * 1.5, x = P.MTN.cx + Math.cos(a) * P.MTN.rx * r, z = P.MTN.cz + Math.sin(a) * P.MTN.rz * r * 1.6; if (!W.isLand(x, z) || W.inCity(x, z) || rd(x, z) < 7) continue;
+      const h = tY(x, z), sl = Math.abs(tY(x + 2, z) - h) + Math.abs(tY(x, z + 2) - h); if (h > 100 || sl > 1.6) continue; const m = nearChunk(x, z);
+      if (rnd() < 0.85) { for (let q = 0; q < 3; q++) tuft(m, x + (rnd() - 0.5) * 1.5, tY(x, z) - 0.05, z + (rnd() - 0.5) * 1.5, 0.35 + rnd() * 0.45); } else { const c = pick(FL); for (let q = 0; q < 4; q++) { const fx = x + (rnd() - 0.5) * 1.2, fz = z + (rnd() - 0.5) * 1.2; m.box(fx, h - 0.05, fz, 0.025, 0.3, 0.025, '#3E7A2E'); m.box(fx, h + 0.25, fz, 0.12, 0.06, 0.12, c, 0.15); } } }
+    Object.keys(near).forEach((k) => R.add(near[k], near[k].box0));
+    // ---------- mountain work: woodcutters' camp, tree planting, a shepherd's hut ----------
+    const camps = []; for (let k = 0; k < 40 && camps.length < 3; k++) { const a = rnd() * 6.283, x = P.HILLV[0] + Math.cos(a) * (120 + rnd() * 60), z = P.HILLV[1] + Math.sin(a) * (90 + rnd() * 40), h = tY(x, z); if (!W.isLand(x, z) || W.inCity(x, z) || rd(x, z) < 14 || h < 6 || Math.abs(tY(x + 8, z) - h) + Math.abs(tY(x, z + 8) - h) > 4 || camps.some((c) => Math.hypot(c[0] - x, c[1] - z) < 60)) continue; camps.push([x, z, h]); }
+    camps.forEach((c, i) => { const [x, z, h] = c, m = chunkOf(x, z);
+      if (i === 0) { put(m, h, (t) => { for (let r = 0; r < 3; r++) for (let q = 0; q < 6 - r; q++) t.cyl(x - 2.5 + q * 0.5 + r * 0.25, 0.25 + r * 0.42, z, 0.22, 0.22, 3.2, 8, '#8A5A30', MT.BARK, [1.5708, 0, 0]); for (let q = 0; q < 5; q++) { const sx = x + 4 + (q % 3) * 2.2, sz = z - 2 + Math.floor(q / 3) * 3; t.cyl(sx, 0, sz, 0.35, 0.35, 0.5, 9, '#6A4A30', MT.BARK); t.cyl(sx, 0.5, sz, 0.33, 0.33, 0.02, 9, '#C9A070'); }
+          t.box(x + 4, 0.5, z - 2, 0.06, 0.7, 0.06, '#6A4426', 0, [0.4, 0, 0]); t.box(x + 4, 1.12, z - 1.75, 0.22, 0.14, 0.04, '#8A8A92', MT.CHROME); t.box(x - 5, 0, z + 3, 2.4, 0.5, 1.4, '#7A5030'); [-1, 1].forEach((sd) => t.cyl(x - 5 + sd * 1.25, 0.45, z + 3, 0.45, 0.45, 0.08, 10, '#5A3A1E', 0, [0, 0, 1.5708])); t.box(x - 5, 0.55, z + 3, 2.2, 0.5, 1.2, '#8A5A30'); });
+        col(x - 3, z - 1.8, x + 0.5, z + 1.8); W.zones.push([x - 6, z - 6, x + 9, z + 6, 'hill']); W.POI.push(['WOODCUTTERS', x, z, '#8A5A30']); }
+      else if (i === 1) { put(m, h, (t) => { for (let r = 0; r < 4; r++) for (let q = 0; q < 8; q++) { const sx = x - 10 + q * 2.6, sz = z - 5 + r * 3.2; t.cyl(sx, 0, sz, 0.05, 0.04, 0.6, 5, '#6A4A30'); t.cyl(sx, 0.4, sz, 0.35, 0.05, 0.9, 7, '#4E8A34', MT.LEAF); t.cyl(sx, 0, sz, 0.45, 0.45, 0.05, 8, '#5A4030'); }
+          t.cyl(x + 12, 0, z, 0.25, 0.22, 0.4, 10, '#2A9A5A'); t.box(x + 12.3, 0.3, z, 0.25, 0.04, 0.04, '#2A9A5A'); t.box(x + 13, 0, z + 2, 0.8, 0.6, 0.8, '#C8A040'); }); W.zones.push([x - 11, z - 6, x + 11, z + 6, 'farm']); W.POI.push(['TREE PLANTING', x, z, '#4E8A34']); }
+      else { put(m, h, (t) => { t.box(x, 0, z, 4, 2.2, 3, '#7C766E', MT.TILE); W.H.gable(t, x, 2.2, z, 4, 3, '#5E6670', 0.6, 0, 0.4, '#6A4426'); t.box(x, 0, z + 1.53, 0.9, 1.7, 0.05, '#1A120C'); for (let q = 0; q < 10; q++) { const a = q / 10 * 6.28; t.box(x + 7 + Math.cos(a) * 5, 0, z + Math.sin(a) * 5, 0.12, 1.0, 0.12, '#6A4426'); } t.box(x + 7, 0.8, z - 5, 10, 0.06, 0.06, '#6A4426'); });
+        col(x - 2, z - 1.5, x + 2, z + 1.5); W.zones.push([x + 2, z - 5, x + 12, z + 5, 'hill']); W.HERD_EXTRA = [['sheep', x + 7, z, 4, 6], ['goat', x + 3, z + 6, 5, 3]]; } });
+    // ---------- waterfall from a rocky cliff into Crystal Lake ----------
+    { const L = P.LAKE, fx = L.cx - L.rx - 10, fz = L.cz - 6, m = new K.Mesh(), b0 = tY(fx - 10, fz);
+      for (let k = 0; k < 26; k++) { const a = rnd(), x = fx - 6 - rnd() * 14, z = fz - 16 + a * 32, hh = 18 + rnd() * 18 * (1 - Math.abs(a - 0.5)); m.ell(x, b0 - 2, z, 5 + rnd() * 4, hh, 4 + rnd() * 3, pick(['#7C746A', '#6A625A', '#8A8278']), 0, 8); }
+      m.ell(fx - 9, b0 + 30, fz, 9, 5, 10, '#5E7A44', MT.LEAF, 9); for (let k = 0; k < 8; k++) m.cyl(fx - 12 + rnd() * 8, b0 + 31, fz - 6 + rnd() * 12, 0.25, 0.15, 3, 6, '#5A4030', MT.BARK);
+      for (let k = 0; k < 6; k++) W.H.pine(m, fx - 16 - rnd() * 10, fz - 14 + rnd() * 28, 9 + rnd() * 5);
+      const top = b0 + 31, bot = -3.0;
+      m.box(fx - 1.6, bot, fz, 0.4, top - bot, 5.5, '#9AC8E8', MT.FALL); m.box(fx - 0.9, bot, fz, 0.3, (top - bot) * 0.92, 3.6, '#9AC8E8', MT.FALL);
+      m.box(fx - 6, top - 0.6, fz, 9, 0.5, 5, '#9AC8E8', MT.WATER);
+      for (let k = 0; k < 14; k++) m.ell(fx + rnd() * 5, bot + 0.2 + rnd() * 1.6, fz - 4 + rnd() * 8, 1 + rnd() * 1.5, 0.6 + rnd() * 1.2, 1 + rnd() * 1.5, '#F4FAFF', 0.35, 7);
+      m.ell(fx + 3, bot + 0.05, fz, 7, 0.08, 6, '#E8F4FF', 0.3, 12);
+      R.add(m, [fx - 40, fz - 40, fx + 20, fz + 40, 700]); W.FALLS = [fx, fz]; W.POI.push(['WATERFALL', fx, fz, '#4FC3F7']);
+      for (let k = 0; k < 20; k++) { const xx = fx - 8 - rnd() * 14, zz = fz - 16 + rnd() * 32; if (!W.blocked(xx, zz, 0)) col(xx - 2, zz - 2, xx + 2, zz + 2); } }
     Object.keys(far).forEach((k) => R.add(far[k], far[k].box0));
     // ---------- herds ----------
     const [hx, hz] = P.HILLV, [vx, vz] = P.SANDV, [cx, cz] = P.COVE;
     W.HERDS = [['sheep', hx - 50, hz + 40, 16, 14], ['goat', hx - 30, hz + 48, 10, 6], ['hen', hx, hz, 24, 10], ['cow', hx - 60, hz - 54, 6, 3],
       ['goat', vx + 20, vz + 15, 22, 8], ['camel', vx - 40, vz + 75, 18, 4], ['hen', vx, vz, 28, 8], ['camel', P.OASIS.cx + 40, P.OASIS.cz, 15, 3],
-      ['hen', cx, cz, 30, 8], ['goat', cx + 30, cz - 22, 10, 3], ['cow', vx + 100, vz + 30, 12, 3], ['sheep', -1300, -300, 20, 10]].filter((h) => W.isLand(h[1], h[2]));
+      ['hen', cx, cz, 30, 8], ['goat', cx + 30, cz - 22, 10, 3], ['cow', vx + 100, vz + 30, 12, 3], ['sheep', -1300, -300, 20, 10]].concat(W.HERD_EXTRA || []).filter((h) => W.isLand(h[1], h[2]));
   };
 })();

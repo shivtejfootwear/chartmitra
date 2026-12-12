@@ -191,7 +191,7 @@
       if (ell(x, z, LAKE) < 1.6) mixC(k, '#5E9A4E', 0.5);
     }
     W.TR_CAT = CAT;
-    const MATS = [MT.SAND, MT.SAND, MT.GRASS, MT.SAND, 0, 0, MT.GRASS, MT.TILE, MT.GRASS];
+    const MATS = [MT.SAND, MT.SAND, MT.TERRAIN, MT.SAND, MT.TERRAIN, MT.TERRAIN, MT.TERRAIN, MT.TILE, MT.TERRAIN];
     const tch = {}; const terrChunk = (x, z) => { const ix = Math.floor(x / 240), iz = Math.floor(z / 240), kk = ix + ',' + iz; if (!tch[kk]) { tch[kk] = new K.Mesh(); tch[kk].noShadow = true; tch[kk].box0 = [ix * 240, iz * 240, ix * 240 + 240, iz * 240 + 240, 620]; } return tch[kk]; };
     const V = (k, i, j) => [X0 + i * CS, H[k] - 0.05, Z0 + j * CS], NN = (k) => [NRM[k * 3], NRM[k * 3 + 1], NRM[k * 3 + 2]];
     const water = new K.Mesh(); water.noShadow = true; const WC = '#1A1050';

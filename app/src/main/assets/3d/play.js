@@ -18,6 +18,34 @@
   let hour = 11; R.setTime(hour);
 
   const guns = W.gunMeshes(R);
+  // ---------- real 3D people: Quaternius Universal Base Characters (bodies, skins, hair) + Kenney animations, both CC0 ----------
+  const SKM = window.NCSkin && window.KM_ASSETS && window.KM_ASSETS.male && window.KM_ASSETS.female ? (() => { try { return { male: NCSkin.load(R, window.KM_ASSETS.male), female: NCSkin.load(R, window.KM_ASSETS.female) }; } catch (e) { console.error('3d people', e); return null; } })() : null;
+  const qx = (a) => [Math.sin(a / 2), 0, 0, Math.cos(a / 2)], hx = (c) => K.hex(c);
+  const BODY = { heavy: { pelvis: { s: [1.1, 1, 1.12] }, spine_01: { s: [1.22, 1, 1.22] }, spine_02: { s: [1.12, 1, 1.1] } }, slim: { spine_01: { s: [0.9, 1, 0.9] }, spine_02: { s: [0.92, 1, 0.92] } }, old: { spine_03: { r: qx(0.22) }, neck_01: { r: qx(0.14) } }, kid: { Head: { s: [1.3, 1.3, 1.3] } } };
+  const TN = [[1, 1, 1], [0.9, 0.84, 0.78], [1.05, 1.0, 0.96], [0.8, 0.7, 0.62]];
+  const M_ = (st, t, b, o) => Object.assign({ st, t, b }, o || {}), F_ = (st, t, b, o) => Object.assign({ f: 1, st, t, b }, o || {});
+  const SKL = {
+    city: [M_('tee', '#F2F2F2', '#3A5A8A', { d: 1, h: 'Hair_SimpleParted' }), M_('tee', '#1E2A44', '#C8B48A', { h: 'Hair_Buzzed', sk: 'L' }), M_('long', '#9FC8E8', '#5A5A62', { h: 'Hair_SimpleParted', br: 1 }), M_('tank', '#222222', '#2A6AC8', { h: 'Hair_Buzzed' }), M_('tee', '#C8342A', '#222222', { h: 'Hair_Long', sk: 'L', hc: '#C9A060' }), M_('long', '#D8C8A8', '#6A4A30', { h: 'Hair_SimpleParted', hc: '#B8B8B8', br: 1, bd: 'old' }), M_('teeshorts', '#FFD24A', '#2A6AC8', { h: 'Hair_Buzzed', bd: 'kid' }), M_('tee', '#7A8A9A', '#2A2A30', { h: 'Hair_Buzzed', bd: 'heavy', br: 1 }),
+      F_('tee', '#FF6FA8', '#3A5A8A', { d: 1, h: 'Hair_Long' }), F_('crop', '#FFE14F', '#4A6A9A', { d: 1, h: 'Hair_Buns', sk: 'L' }), F_('dress', '#C8342A', '#C8342A', { h: 'Hair_Long', hc: '#5A2A10' }), F_('long', '#F2F2F2', '#1E1E26', { h: 'Hair_Buns', sk: 'L', hc: '#E0C070' }), F_('dress', '#7A5AA8', '#7A5AA8', { h: 'Hair_Buns', hc: '#C0C0C0', bd: 'old' }), F_('tee', '#7FE3D8', '#2A6AC8', { h: 'Hair_Long', bd: 'kid' })],
+    desert: [M_('long', '#F4F1EA', '#F4F1EA', { h: 'Hair_Buzzed', br: 1, sh: '#6A4426' }), M_('long', '#F2E6C8', '#F4F1EA', { h: 'Hair_SimpleParted', br: 1, sh: '#6A4426' }), M_('long', '#F4F1EA', '#F4F1EA', { h: 'Hair_Buzzed', hc: '#C8C8C8', br: 1, bd: 'old', sh: '#6A4426' }), F_('dress', '#E53935', '#E53935', { h: 'Hair_Long' }), F_('dress', '#FF5FA2', '#FF8A2A', { h: 'Hair_Buns' }), F_('dress', '#FFB020', '#E53935', { h: 'Hair_Long', bd: 'kid' })],
+    hill: [M_('long', '#7A2A3A', '#4A4A54', { h: 'Hair_SimpleParted', sk: 'L' }), M_('long', '#4A5A3A', '#2A2A30', { h: 'Hair_Buzzed', sk: 'L', br: 1 }), M_('long', '#6A5040', '#4A4A54', { h: 'Hair_Buzzed', hc: '#B8B8B8', br: 1, bd: 'old', sk: 'L' }), F_('long', '#2A5A3A', '#7A2A3A', { h: 'Hair_Buns', sk: 'L' }), F_('dress', '#8A2A3A', '#8A2A3A', { h: 'Hair_Long', sk: 'L' }), M_('teeshorts', '#C8342A', '#3A3A44', { h: 'Hair_Buzzed', bd: 'kid', sk: 'L' })],
+    coast: [M_('tank', '#FFFFFF', '#2A6AC8', { h: 'Hair_Buzzed' }), M_('shorts', '#000000', '#2A9A5A', { h: 'Hair_SimpleParted', br: 1 }), M_('tank', '#E8A020', '#C8342A', { h: 'Hair_Buzzed', bd: 'heavy' }), F_('dress', '#2A9A5A', '#2A9A5A', { h: 'Hair_Buns' }), F_('dress', '#E8A020', '#E8A020', { h: 'Hair_Long' }), M_('shorts', '#000000', '#2A6AC8', { h: 'Hair_Buzzed', bd: 'kid' })],
+    beach: [M_('shorts', '#000000', '#FF5FA2', { h: 'Hair_SimpleParted', sk: 'L' }), M_('shorts', '#000000', '#22A6C8', { h: 'Hair_Buzzed' }), M_('shorts', '#000000', '#FFD24A', { h: 'Hair_Buzzed', bd: 'heavy' }), F_('swim', '#FF4F8B', '#FF4F8B', { h: 'Hair_Long', sk: 'L', hc: '#E0C070' }), F_('swim', '#22D0FF', '#22D0FF', { h: 'Hair_Buns' }), F_('swim', '#FFE14F', '#FFE14F', { h: 'Hair_Long' }), M_('shorts', '#000000', '#7CFF6A', { h: 'Hair_Buzzed', bd: 'kid' }), F_('crop', '#FFFFFF', '#FF8A2A', { h: 'Hair_Long', sk: 'L' })],
+    farm: [M_('long', '#F4F1EA', '#F4F1EA', { h: 'Hair_Buzzed', br: 1, sh: '#6A4426' }), M_('long', '#8A6A4A', '#5A4A3A', { h: 'Hair_SimpleParted', hc: '#B8B8B8', br: 1, bd: 'old' }), F_('dress', '#2A9A5A', '#2A9A5A', { h: 'Hair_Long' })],
+    club: [F_('dress', '#FF2BD6', '#FF2BD6', { h: 'Hair_Long', sh: '#111111' }), M_('tee', '#111111', '#111111', { h: 'Hair_SimpleParted', sh: '#111111' }), F_('crop', '#FFE14F', '#111111', { h: 'Hair_Buns', sk: 'L' }), M_('long', '#F2F2F2', '#2A2A35', { h: 'Hair_Buzzed', br: 1 }), F_('dress', '#22E6FF', '#22E6FF', { h: 'Hair_BuzzedFemale' })],
+    gym: [M_('tank', '#111111', '#2A2A35', { h: 'Hair_Buzzed' }), F_('crop', '#FF4F8B', '#1E1E26', { h: 'Hair_Buns', sk: 'L' }), M_('tank', '#F2F2F2', '#2A2A35', { h: 'Hair_Buzzed', bd: 'heavy', br: 1 })],
+    hospital: [F_('tee', '#7FC8D8', '#7FC8D8', { h: 'Hair_Buns' }), M_('long', '#FFFFFF', '#3A4A5A', { h: 'Hair_SimpleParted', sk: 'L' })],
+    police: [M_('long', '#1E2A4A', '#1E2A4A', { h: 'Hair_Buzzed', sh: '#111111' }), M_('long', '#1E2A4A', '#1E2A4A', { h: 'Hair_Buzzed', sh: '#111111', sk: 'L', br: 1 })] };
+  SKL.airport = SKL.city; SKL.river = SKL.city; SKL.downtown = SKL.city; SKL.casa = SKL.city; SKL.hills = SKL.city; SKL.docks = SKL.city; SKL.industrial = SKL.city;
+  function skLook(o) { return { m: SKM[o.f ? 'female' : 'male'], look: { skin: o.sk === 'L' ? 'skinL' : 'skinD', tint: o.tn || TN[Math.floor(Math.random() * 4)], mask: o.st, top: hx(o.t), bot: hx(o.b), shoe: hx(o.sh || '#EDEDF0'), denim: !!o.d, hair: o.h || null, beard: !!o.br, hairCol: hx(o.hc || '#2A1A10'), adj: BODY[o.bd] || null }, scale: o.bd === 'kid' ? 0.62 : o.bd === 'old' ? 0.96 : 1, slow: o.bd === 'old' ? 0.7 : o.bd === 'kid' ? 1.25 : 1 }; }
+  function skFor(e, kind, o) { if (!SKM) return; const set = SKL[kind] || SKL.city; o = o || set[Math.floor(Math.random() * set.length)]; const Lk = skLook(o); if (!e.inst || e.inst.model !== Lk.m) e.inst = NCSkin.instance(Lk.m, Lk.look); else e.inst.look = NCSkin.look(Lk.m, Lk.look); e.skScale = Lk.scale; e.skSlow = Lk.slow; }
+  let skCount = 0, drawDt = 0.016; const SK_MAX = 36;
+  function skDraw(L, e, x, y, z, yaw, clip, speed, gun, pitch) { if (!SKM || !e.inst || skCount >= SK_MAX) return false; skCount++; NCSkin.play(e.inst, clip, clip === 'death' || clip === 'punch' || clip === 'jump' ? 0.1 : 0.22, speed); NCSkin.update(e.inst, drawDt);
+    const sc = e.skScale || 1, M = mul(T(x, y, z), mul(Ry(yaw), S(sc, sc, sc))); NCSkin.push(e.inst, M);
+    if (gun && guns[gun]) { const h = NCSkin.bonePos(e.inst, 'hand_r', M); L.push({ m: guns[gun], M: mul(T(h[0], h[1], h[2]), mul(Ry(yaw), mul(Rx(pitch || 0.05), T(0, 0.02, 0.04)))) }); } return true; }
+  const heroSk = [{}, {}]; let heroSig = ['', ''];
+  function heroLook(i) { const Lk = save.neon.looks[i], pc = Lk.pants && Lk.pants[0] === '#' ? Lk.pants : PANTS[Lk.pants] || '#3E5F8F', sig = JSON.stringify(Lk); if (sig === heroSig[i]) return; heroSig[i] = sig;
+    skFor(heroSk[i], 'city', i === 0 ? M_(Lk.style === 'SUIT' ? 'long' : 'tee', Lk.shirt, pc, { d: Lk.pants === 'JEANS', h: 'Hair_SimpleParted', hc: Lk.hair, tn: [1, 1, 1] }) : F_(Lk.style === 'CROP' ? 'crop' : Lk.style === 'DRESS' ? 'dress' : 'tee', Lk.shirt, Lk.style === 'DRESS' ? Lk.shirt : pc, { d: Lk.pants === 'JEANS', h: 'Hair_Long', hc: Lk.hair, sk: 'L', tn: [1, 1, 1] })); }
   // ---------- two heroes and their outfits ----------
   const PANTS = { JEANS: '#3E5F8F', WHITE: '#F2EEE6', BLACK: '#1E1E26' };
   const LOOK_DEF = [{ shirt: '#22A6C8', style: 'FLORAL', pants: 'JEANS', hair: '#1E120A', glasses: false, cap: false, pony: false }, { shirt: '#FF5FA2', style: 'CROP', pants: 'JEANS', hair: '#3A1A0A', glasses: true, cap: false, pony: false }];
@@ -130,7 +158,7 @@
   let race = null;
   const people = [];
   function nearNodes() { const out = []; COLX.forEach((x, i) => ROWZ.forEach((z, j) => { const d = Math.hypot(x - P.x, z - P.z); if (d > 120 && d < 260) out.push([i, j]); })); return out; }
-  function placePerson(p, block) { const near = W.blocks.filter((b) => Math.hypot((b[0] + b[2]) / 2 - P.x, (b[1] + b[3]) / 2 - P.z) < 200), zn = (W.zones || []).filter((b) => Math.hypot((b[0] + b[2]) / 2 - P.x, (b[1] + b[3]) / 2 - P.z) < 260), pool = near.concat(zn, zn); p.b = block || (pool.length ? pool : W.blocks)[Math.floor(Math.random() * (pool.length || W.blocks.length))]; const b = p.b, set = LOOKS[b[4]] || looks; p.look = set[Math.floor(Math.random() * set.length)]; p.perim = 2 * ((b[2] - b[0]) + (b[3] - b[1]) + 6.4); p.s = Math.random() * p.perim; p.dead = 0; p.panic = 0; p.hp = 100; p.barT = 0; }
+  function placePerson(p, block) { const near = W.blocks.filter((b) => Math.hypot((b[0] + b[2]) / 2 - P.x, (b[1] + b[3]) / 2 - P.z) < 200), zn = (W.zones || []).filter((b) => Math.hypot((b[0] + b[2]) / 2 - P.x, (b[1] + b[3]) / 2 - P.z) < 260), pool = near.concat(zn, zn); p.b = block || (pool.length ? pool : W.blocks)[Math.floor(Math.random() * (pool.length || W.blocks.length))]; const b = p.b, set = LOOKS[b[4]] || looks; p.look = set[Math.floor(Math.random() * set.length)]; skFor(p, b[4]); p.perim = 2 * ((b[2] - b[0]) + (b[3] - b[1]) + 6.4); p.s = Math.random() * p.perim; p.dead = 0; p.panic = 0; p.hp = 100; p.barT = 0; }
   const homeBlock = W.blocks.find((b) => b[0] > 60 && b[1] < 20 && b[3] > 10);
   for (let k = 0; k < 66; k++) { const p = { look: looks[k % looks.length], dir: Math.random() < 0.5 ? 1 : -1, sp: 1.1 + Math.random() * 0.5, walk: Math.random() * 6 }; placePerson(p, k < 8 ? homeBlock : null); people.push(p); }
   function personPos(p) {
@@ -168,13 +196,13 @@
   });
   stage.addEventListener('pointermove', (e) => {
     if (e.pointerId === joy.id) { let dx = e.clientX - joy.cx, dy = e.clientY - joy.cy; const l = Math.hypot(dx, dy), mx = 55; if (l > mx) { dx *= mx / l; dy *= mx / l; } joy.x = dx / mx; joy.y = dy / mx; $('knob').style.transform = `translate(${dx}px,${dy}px)`; }
-    if (e.pointerId === look.id) { const k = scoped() ? 0.0012 : P.aiming ? 0.003 : 0.006; camYaw -= (e.clientX - look.lx) * k; camPitch = clamp(camPitch + (e.clientY - look.ly) * k * 0.8, -0.45, 0.6); look.lx = e.clientX; look.ly = e.clientY; }
+    if (e.pointerId === look.id) { const k = (scoped() ? 0.0012 : P.aiming ? 0.003 : 0.006) * (P.aiming ? CFG.aim : CFG.sens) / 100; camYaw -= (e.clientX - look.lx) * k; camPitch = clamp(camPitch + (e.clientY - look.ly) * k * 0.8, -0.45, 0.6); look.lx = e.clientX; look.ly = e.clientY; }
   });
   const end = (e) => { if (e.pointerId === joy.id) { joy.id = null; joy.x = joy.y = 0; $('knob').style.transform = ''; $('joy').classList.remove('on'); } if (e.pointerId === look.id) look.id = null; };
   stage.addEventListener('pointerup', end); stage.addEventListener('pointercancel', end);
   const hold = {};
   const btn = (id, down, up) => { const b = $(id); b.addEventListener('pointerdown', (e) => { e.stopPropagation(); hold[id] = true; down && down(); }); const u = () => { hold[id] = false; up && up(); }; b.addEventListener('pointerup', u); b.addEventListener('pointerleave', u); b.addEventListener('pointercancel', u); };
-  btn('bFire', () => fire()); btn('bFire2', () => fire()); btn('bPunch', () => punch()); btn('bRadio', () => { radio = (radio + 1) % STATIONS.length; toast(ST_NAME[radio]); }); btn('bJump', () => jump()); btn('bAct', () => action());
+  btn('bFire', () => fire()); btn('bFire2', () => fire()); btn('bPunch', () => punch()); btn('bJump', () => jump()); btn('bAct', () => action());
   btn('bAim', () => { P.aiming = !P.aiming; if (P.aiming) P.yaw = camYaw; });
   btn('bWeap', () => { P.wi = (P.wi + 1) % WEAPONS.length; P.reload = 0; });
   const dbtn = (id, down) => { const b = $(id); b.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); hold[id] = true; b.classList.add('on'); down && down(); }); const u = () => { hold[id] = false; b.classList.remove('on'); }; ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => b.addEventListener(ev, u)); };
@@ -208,6 +236,7 @@
       let best = null, bs = 0.94; const f0 = fwd(P.yaw);
       people.forEach((p) => { if (p.dead > 0) return; const q = personPos(p), dx = q[0] - P.x, dz = q[1] - P.z, dl = Math.hypot(dx, dz); if (dl > 35 || dl < 0.5) return; const c = (dx * f0[0] + dz * f0[1]) / dl; if (c > bs) { bs = c; best = [q[0], q[1], W.groundY(q[0], q[1]) + 1.1]; } });
       animals.forEach((a) => { if (a.dead > 0) return; const dx = a.x - P.x, dz = a.z - P.z, dl = Math.hypot(dx, dz); if (dl > 35 || dl < 0.5) return; const c = (dx * f0[0] + dz * f0[1]) / dl; if (c > bs) { bs = c; best = [a.x, a.z, W.groundY(a.x, a.z) + a.A.h]; } });
+      cops.forEach((cp) => { if (cp.dead) return; const dx = cp.x - P.x, dz = cp.z - P.z, dl = Math.hypot(dx, dz); if (dl > 45 || dl < 0.5) return; const c = (dx * f0[0] + dz * f0[1]) / dl + 0.04; if (c > (CFG.assist ? 0.86 : bs) && c > bs - 0.08) { bs = c; best = [cp.x, cp.z, W.groundY(cp.x, cp.z) + 1.2]; } });
       o = [P.x, P.y + 1.4, P.z]; const tx = best ? best[0] - P.x : f0[0], tz = best ? best[1] - P.z : f0[1], hl = Math.hypot(tx, tz); d = K.norm([tx / hl, best ? (best[2] - o[1]) / hl : 0, tz / hl]);
       if (best) P.yaw = Math.atan2(tx, tz);
     }
@@ -265,7 +294,7 @@
     if (!P.veh) {
       const cf = fwd(camYaw), cr = [-cf[1], cf[0]];
       const mx = cf[0] * -joy.y + cr[0] * joy.x, mz = cf[1] * -joy.y + cr[1] * joy.x, ml = Math.hypot(mx, mz);
-      const swim = P.mode === 'swim', sp = (swim ? 3 : P.aiming ? 2.6 : jl > 0.85 ? 7.5 : 4) * Math.min(1, jl);
+      const swim = P.mode === 'swim', sp = (swim ? 3.4 : P.aiming ? 3.2 : jl > 0.8 ? 8.6 : 4.8) * Math.min(1, jl);
       P.moveSp = ml > 0.05 ? sp : 0;
       if (ml > 0.05) {
         const nx = P.x + mx / ml * sp * dt, nz = P.z + mz / ml * sp * dt;
@@ -331,7 +360,8 @@
       if (R0.loop) v.s = ((v.s % n) + n) % n; else if (v.s >= n - 1.001) { v.s = n - 1.001; v.dir = -1; } else if (v.s < 0) { v.s = 0; v.dir = 1; }
       v.x = px; v.z = pz; v.y = a[1] + (b[1] - a[1]) * f; v.yaw = angLerp(v.yaw, Math.atan2(tx, tz), dt * 6); v.pitch = Math.atan2((b[1] - a[1]) * v.dir, tl);
       if (Math.hypot(v.x - P.x, v.z - P.z) > 380 && Math.random() < 0.03) placeOnRoute(v, true); });
-    raceStep(dt); animalStep(dt); punchStep(dt); runnerStep(dt); cashStep(dt); planeStep(); drunkT -= dt; sprayCd -= dt; if (P.danceT > 0) P.danceT -= dt;
+    drawDt = dt;
+    aimAssist(dt); raceStep(dt); animalStep(dt); punchStep(dt); runnerStep(dt); cashStep(dt); planeStep(); drunkT -= dt; sprayCd -= dt; if (P.danceT > 0) P.danceT -= dt;
     if (P.veh && VEN.spray && sprayCd <= 0 && P.veh.type !== 'boat' && Math.hypot(P.veh.x - VEN.spray.mark[0], P.veh.z - VEN.spray.mark[1]) < 4.5) { sprayCd = 12; if (save.neon.money >= 100) { save.neon.money -= 100; persist(); P.veh.hp = 100; P.wanted = 0; SND.cash(); toast('PAY N SPRAY: car fixed, stars cleared  -$100'); } else toast('PAY N SPRAY costs $100'); }
     { let mu = null, mv = 0; const it = P.inside && P.inside.type; if (it === 'club') { mu = 'club'; mv = 1; } else if (it === 'bar') { mu = 'lounge'; mv = 0.8; } else if (it === 'gym') { mu = 'club'; mv = 0.45; } else if (it === 'clothes') { mu = 'lounge'; mv = 0.35; } else if (!P.inside) { if (VEN.club) { const d = Math.hypot(P.x - VEN.club.x, P.z - VEN.club.z); if (d < 45) { mu = 'club'; mv = (1 - d / 45) * 0.45; } } const db = Math.hypot(P.x - 128, P.z - 60); if (!mu && db < 40) { mu = 'lounge'; mv = (1 - db / 40) * 0.4; } if (P.veh && STATIONS[radio]) { mu = STATIONS[radio]; mv = 0.55; } }
       SND.music(mu, mv); const pd = plane.on ? Math.hypot(plane.x - P.x, plane.y - P.y, -701 + P.z) : 1e9; SND.jet(plane.on ? Math.max(0, 1 - pd / 900) : 0); }
@@ -364,10 +394,11 @@
       c.yaw = angLerp(c.yaw, Math.atan2(dx, dz), Math.min(1, dt * 6));
       const shoot = P.wanted >= 2 && los && d < 32 && d > 3.5 && !P.inside;
       c.aim = shoot;
-      if (shoot) { c.sp = 0; c.fireCd -= dt; if (c.fireCd <= 0) { c.fireCd = 0.8 + Math.random() * 0.7; const gy = W.groundY(c.x, c.z);
+      if (shoot && !c.wasAim) c.fireCd = Math.max(c.fireCd, 1.1 + Math.random() * 0.8); c.wasAim = shoot;
+      if (shoot) { c.sp = 0; c.fireCd -= dt; if (c.fireCd <= 0) { c.fireCd = 1.5 + Math.random() * 1.1; const gy = W.groundY(c.x, c.z);
           tracers.push({ x: c.x, y: gy + 1.4, z: c.z, yaw: Math.atan2(dx, dz), pitch: Math.atan2((P.y + 1.2) - (gy + 1.4), d), len: d, t: 0.06 }); SND.shot('pistol', Math.hypot(c.x - cam.eye[0], c.z - cam.eye[2]));
-          const chance = 0.42 - (P.moveSp > 5 ? 0.18 : 0) - (P.veh ? 0.12 : 0) - (P.roof ? 0.12 : 0) - d / 160;
-          if (Math.random() < chance) { if (P.veh) damageVeh(P.veh, 7); else { P.hp -= 9; P.hurtT = 0.3; } } } }
+          const chance = 0.3 - (P.moveSp > 5 ? 0.16 : P.moveSp > 0 ? 0.07 : 0) - (P.veh ? 0.1 : 0) - (P.roof ? 0.12 : 0) - d / 120;
+          if (Math.random() < chance) { if (P.veh) damageVeh(P.veh, 5); else { P.hp -= 6; P.hurtT = 0.3; } } } }
       else if (!P.inside && d > 1.4) { const sp = d > 6 ? 5.4 : 3, nx = c.x + dx / d * sp * dt, nz = c.z + dz / d * sp * dt;
         if (!W.blocked(nx, c.z, 0.35)) c.x = nx; if (!W.blocked(c.x, nz, 0.35)) c.z = nz; c.walk += dt * (sp > 4 ? 9.5 : 7); c.sp = sp; }
       else c.sp = 0;
@@ -418,7 +449,7 @@
     if (recoil > 0 && P.aiming) { cam.at[1] += recoil * 10; } if (shake > 0) { const k = shake * 0.35; cam.eye = cam.eye.map((v) => v + (Math.random() - 0.5) * k); }
     if (swT > 0) { const up = swT > 0.75 ? (1.5 - swT) / 0.75 : swT / 0.75, cx = swT > 0.75 ? swFrom[0] : P.x, cz = swT > 0.75 ? swFrom[1] : P.z, e2 = up * up * (3 - 2 * up);
       cam.eye = [cx, 2 + e2 * 120, cz + 6 + e2 * 20]; cam.at = [cx, 0, cz]; cam.fov = 0.9; }
-    if (ovr) { cam.eye = ovr[0]; cam.at = ovr[1]; cam.far = ovr[2]; cam.fov = 0.9; cam.fogK = ovr[3] || 1; } else { cam.far = 300; cam.fogK = 1; }
+    if (ovr) { cam.eye = ovr[0]; cam.at = ovr[1]; cam.far = ovr[2]; cam.fov = 0.9; cam.fogK = ovr[3] || 1; } else { cam.far = GFX[CFG.gfx].far; cam.fogK = 1; }
     if (wardOpen) { const f = fwd(P.yaw), rt = [Math.cos(P.yaw), -Math.sin(P.yaw)]; cam.eye = [P.x + f[0] * 3 + rt[0] * 0.5, 1.35, P.z + f[1] * 3 + rt[1] * 0.5]; cam.at = [P.x + rt[0] * 0.75, 1.05, P.z + rt[1] * 0.75]; cam.fov = 0.75; }
     hour = (hour + dt / 40) % 24; if (Math.floor(time * 4) !== Math.floor((time - dt) * 4)) applyEnv();
     sndT -= dt; if (sndT <= 0) { sndT = 0.3; shore = shoreDist(P.x, P.z); }
@@ -528,7 +559,7 @@
     else if (t.c) { t.c.hp -= 25 * pw; t.c.barT = 4; if (t.c.hp <= 0) killCop(t.c, dir); else addWanted(P.wanted < 1 ? 1 : 0); }
     else if (t.a) hurtAnimal(t.a, 30 * pw, dir); }
   // ---------- take a car from its driver ----------
-  const runners = [];
+  const runners = [], resCache = {};
   function nearAICar() { if (P.veh || P.inside || P.roof || P.mode !== 'foot') return null; let best = null, bd = 4.4; vehicles.forEach((v) => { if (!v.ai || v.type !== 'car' || v.racer || v.dead) return; const d = Math.hypot(v.x - P.x, v.z - P.z); if (d < bd) { bd = d; best = v; } }); return best; }
   function jack(v) { const f = fwd(v.yaw), side = [-f[1], f[0]], rx = v.x + side[0] * 2.1, rz = v.z + side[1] * 2.1, cop = v.mesh === meshes.police;
     runners.push({ x: rx, z: rz, yaw: Math.atan2(side[0], side[1]), t: 0, look: cop ? copLooks[0] : looks[Math.floor(Math.random() * looks.length)], walk: 0 });
@@ -554,6 +585,20 @@
     else if (k === 'WORK OUT') { m.fit = Math.min(10, (m.fit || 0) + 1); persist(); P.hp = 100; toast('FITNESS ' + m.fit + '/10 - stronger punches'); }
     else if (k === 'DRINK $5') { if (pay(5)) { drunkT = 15; toast('CHEERS!'); } }
     else if (k === 'DANCE') { P.danceT = 8; toast('DANCE!'); } }
+  // ---------- settings: graphics, frame rate, sensitivity, aim assist, auto smooth ----------
+  const CFG = Object.assign({ gfx: 2, fps: 45, sens: 100, aim: 100, assist: 1, auto: 1 }, save.neon.cfg || {}); save.neon.cfg = CFG;
+  const GFX = [{ dpr: 1.0, sh: false, far: 220, ppl: 60 }, { dpr: 1.3, sh: true, far: 260, ppl: 80 }, { dpr: 1.7, sh: true, far: 300, ppl: 100 }, { dpr: 2.0, sh: true, far: 360, ppl: 120 }];
+  let autoDpr = 0, slowT = 0, frameT = 0.016;
+  function applyGfx() { const g = GFX[CFG.gfx]; R.maxDpr = Math.max(0.8, g.dpr - autoDpr); R.noShadows = !g.sh; R.resize(); }
+  function aimAssist(dt) { if (!CFG.assist || !P.aiming || P.veh) return; const f0 = fwd(camYaw); let best = null, bs = Math.cos(0.12);
+    const test = (x, y, z) => { const dx = x - P.x, dz = z - P.z, dl = Math.hypot(dx, dz); if (dl < 1 || dl > 70) return; const c = (dx * f0[0] + dz * f0[1]) / dl; if (c > bs) { bs = c; best = [x, y, z, dl]; } };
+    cops.forEach((c) => { if (!c.dead) test(c.x, W.groundY(c.x, c.z) + 1.3, c.z); }); people.forEach((p) => { if (p.dead > 0) return; const q = personPos(p); test(q[0], W.groundY(q[0], q[1]) + 1.3, q[1]); });
+    if (!best) return; const ty = Math.atan2(best[0] - P.x, best[2] - P.z), tp = -Math.atan2(best[1] - (P.y + 1.6), best[3]); camYaw = angLerp(camYaw, ty, Math.min(1, dt * 2.2)); camPitch = lerp(camPitch, clamp(tp, -0.45, 0.6), Math.min(1, dt * 1.6)); }
+  function setUI() { const segs = { sGfx: CFG.gfx, sFps: [30, 45, 60].indexOf(CFG.fps), sAssist: CFG.assist, sAuto: CFG.auto }; Object.keys(segs).forEach((id) => [...$(id).children].forEach((e, i) => e.classList.toggle('on', i === segs[id]))); $('sSens').value = CFG.sens; $('sAim').value = CFG.aim; }
+  [['sGfx', (i) => { CFG.gfx = i; autoDpr = 0; applyGfx(); }], ['sFps', (i) => { CFG.fps = [30, 45, 60][i]; }], ['sAssist', (i) => { CFG.assist = i; }], ['sAuto', (i) => { CFG.auto = i; autoDpr = 0; applyGfx(); }]].forEach((q) => [...$(q[0]).children].forEach((e, i) => e.addEventListener('click', () => { q[1](i); persist(); setUI(); })));
+  $('sSens').addEventListener('input', (e) => { CFG.sens = +e.target.value; persist(); }); $('sAim').addEventListener('input', (e) => { CFG.aim = +e.target.value; persist(); });
+  $('bSet').addEventListener('click', () => { setUI(); $('setP').hidden = false; }); $('sClose').addEventListener('click', () => { $('setP').hidden = true; });
+  applyGfx();
   function startRace() { if (race) return; const pb = addVeh('boat', meshes.boat, -387, -440, 0, {}); race = { t: -3.6, last: 4, pb, boats: [-399, -393, -381].map((x, i) => addVeh('boat', meshes.boat, x, -440, 0, { ai: true, racer: true, cruise: 19 + i * 1.3 + Math.random() * 1.6, ph: Math.random() * 6 })), done: 0, over: false, endT: 0, pos: 0 };
     riverBoats.forEach((v, i) => { v.x = -400 + i * 14; v.z = -520; v.speed = 0; }); P.veh = pb; P.mode = 'boat'; P.aiming = false; P.x = pb.x; P.z = pb.z; camYaw = 0; toast('BOAT RACE - beat 3 rivals to the south gate'); }
   function raceStep(dt) {
@@ -585,20 +630,22 @@
   };
 
   // ---------- draw ----------
-  function frame(now) { if (window.kmPaused) { last = now; return requestAnimationFrame(frame); } const rdt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now; const dt = rdt * (slow ? 0.35 : 1); try { meta(rdt); update(dt); draw(); hud(); } catch (e) { console.error(e); } requestAnimationFrame(frame); }
-  function draw() {
+  function frame(now) { if (window.kmPaused) { last = now; return requestAnimationFrame(frame); } if (now - last < 1000 / CFG.fps - 3) return requestAnimationFrame(frame); const raw = (now - last) / 1000, rdt = Math.max(0, Math.min(0.05, raw)); last = now;
+    frameT = lerp(frameT, Math.min(raw, 0.2), 0.05); if (CFG.auto) { if (frameT > 1.45 / CFG.fps) { slowT += raw; if (slowT > 3 && autoDpr < 0.9) { autoDpr += 0.15; slowT = 0; applyGfx(); } } else if (frameT < 1.1 / CFG.fps) { slowT -= raw; if (slowT < -12 && autoDpr > 0) { autoDpr = Math.max(0, autoDpr - 0.15); slowT = 0; applyGfx(); } } } const dt = rdt * (slow ? 0.35 : 1); try { meta(rdt); update(dt); draw(); hud(); } catch (e) { console.error(e); } requestAnimationFrame(frame); }
+  function draw() { skCount = 0;
     const L = [];
     if (!window.NCnoPeople) vehicles.forEach((v) => { if (Math.hypot(v.x - cam.eye[0], v.z - cam.eye[2]) >= 230) return; let vy, pit = 0; if (v.type === 'boat') vy = W.waterSurf(v.x, v.z) - 0.5 + Math.sin(time * 2 + v.x) * 0.06; else if (v.route) { vy = v.y; pit = v.pitch || 0; } else { const f = fwd(v.yaw), a = W.terrainY(v.x + f[0] * 1.8, v.z + f[1] * 1.8), b = W.terrainY(v.x - f[0] * 1.8, v.z - f[1] * 1.8); vy = (a + b) / 2; pit = Math.atan2(a - b, 3.6); } v.vy = vy; L.push({ m: v.mesh, M: mul(T(v.x, vy, v.z), mul(Ry(v.yaw), mul(Rx(-pit), K.mat.Rz(v.lean || 0)))) }); });
     if (P.veh && P.veh.type === 'bike') { const v = P.veh, l2 = []; W.drawChar(l2, hero(), 0, 0, 0, 0, 0, 'ride', null, 0); const B = mul(T(v.x, v.vy || 0, v.z), mul(Ry(v.yaw), K.mat.Rz(v.lean || 0))); l2.forEach((d) => L.push({ m: d.m, M: mul(B, d.M), noShadow: d.noShadow })); }
-    if (!P.veh && !scoped()) { const dance = P.danceT > 0, md = P.mode === 'swim' ? 'swim' : punchT > 0 ? 'aim' : dance ? 'walk' : P.aiming ? 'aim' : P.moveSp > 5 ? 'run' : P.moveSp > 0 ? 'walk' : 'idle'; W.drawChar(L, hero(), P.x, P.y + (dance ? Math.abs(Math.sin(time * 7)) * 0.08 : 0), P.z, dance ? P.yaw + Math.sin(time * 2.2) * 1.4 : P.yaw, dance ? time * 7 : P.walk, md, punchT > 0 || dance ? null : weapon().id, P.aiming ? -camPitch : 0); }
+    if (!P.veh && !scoped()) { const dance = P.danceT > 0, md = P.mode === 'swim' ? 'swim' : punchT > 0 ? 'aim' : dance ? 'walk' : P.aiming ? 'aim' : P.moveSp > 5 ? 'run' : P.moveSp > 0 ? 'walk' : 'idle'; heroLook(cur); const air = P.mode === 'foot' && P.y > W.groundY(P.x, P.z) + 0.35; let hc = 'idle', hs = 1; if (P.hp <= 0) hc = 'death'; else if (punchT > 0) hc = 'punch'; else if (air) hc = 'jump'; else if (P.aiming || fireCd > -0.25) hc = 'shoot'; else if (P.moveSp > 3.2) { hc = 'run'; hs = clamp(P.moveSp / 6.5, 0.8, 1.5); } else if (P.moveSp > 0) { hc = 'walk'; hs = Math.max(0.7, P.moveSp / 1.6); } else if (dance) hc = 'kick';
+      if (!skDraw(L, heroSk[cur], P.x, P.y, P.z, P.yaw, hc, hs, punchT > 0 || dance || P.mode === 'swim' ? null : weapon().id, P.aiming ? camPitch * 0.9 : 0.05)) W.drawChar(L, hero(), P.x, P.y + (dance ? Math.abs(Math.sin(time * 7)) * 0.08 : 0), P.z, dance ? P.yaw + Math.sin(time * 2.2) * 1.4 : P.yaw, dance ? time * 7 : P.walk, md, punchT > 0 || dance ? null : weapon().id, P.aiming ? -camPitch : 0); }
     if (!P.inside) { animals.forEach((a) => { if (Math.abs(a.x - cam.eye[0]) < 120 && Math.abs(a.z - cam.eye[2]) < 120) drawAnimal(L, a, a.x, W.groundY(a.x, a.z), a.z); });
-      runners.forEach((r) => W.drawChar(L, r.look, r.x, W.groundY(r.x, r.z), r.z, r.yaw, r.walk, r.t < 1.1 ? 'down' : 'run', null, 0, Math.min(1, r.t * 2) * (r.t < 1.1 ? 1 : 0)));
+      runners.forEach((r) => { if (!r.inst) skFor(r, 'city'); if (!skDraw(L, r, r.x, W.groundY(r.x, r.z), r.z, r.yaw, r.t < 1.1 ? 'crouch' : 'run', 1.2)) W.drawChar(L, r.look, r.x, W.groundY(r.x, r.z), r.z, r.yaw, r.walk, r.t < 1.1 ? 'down' : 'run', null, 0, Math.min(1, r.t * 2) * (r.t < 1.1 ? 1 : 0)); });
       cash.forEach((c) => L.push({ m: cashMesh, M: mul(T(c.x, W.groundY(c.x, c.z) + 0.25 + Math.sin(time * 3) * 0.08, c.z), Ry(time * 2)) }));
       if (plane.on) { const M = mul(T(plane.x, 0.4 + 3.8 + plane.y, 701), mul(Ry(Math.PI / 2), Rx(-plane.pitch))); L.push({ m: PL.body, M }); if (plane.gear) L.push({ m: PL.gear, M }); }
       if (VEN.spray) L.push({ m: doorMesh, M: T(VEN.spray.mark[0], 0.05, VEN.spray.mark[1]), noShadow: true }); }
     if (P.inside && inAnimals[P.inside.type]) { const r = roomOf(P.inside); inAnimals[P.inside.type].forEach((a, i) => { const ph = time * 0.4 + i * 1.9, u = (Math.sin(ph) + 1) / 2; a.sp = Math.abs(Math.cos(ph)) > 0.3 ? 0.8 : 0; a.walk = time * 6; a.yaw = Math.atan2(a.b[0] - a.a[0], a.b[1] - a.a[1]) + (Math.cos(ph) < 0 ? Math.PI : 0); drawAnimal(L, a, r.ox + a.a[0] + (a.b[0] - a.a[0]) * u, 0, r.oz + a.a[1] + (a.b[1] - a.a[1]) * u); }); }
-    if (!Q.veh && !Q.pass && !wardOpen) W.drawChar(L, heroM[1 - cur], Q.x, W.groundY(Q.x, Q.z), Q.z, Q.yaw, Q.walk, Q.sp > 5 ? 'run' : Q.sp > 0 ? 'walk' : 'idle', null, 0);
-    if (!window.NCnoPeople) people.forEach((p) => { const q = personPos(p); if (Math.hypot(q[0] - cam.eye[0], q[1] - cam.eye[2]) < 110) W.drawChar(L, p.look, q[0], W.groundY(q[0], q[1]), q[1], p.dead > 0 && p.hitDir != null ? p.hitDir + Math.PI : q[2] + (p.dir < 0 ? Math.PI : 0), p.walk, p.dead > 0 ? 'down' : p.panic > 0 ? 'run' : 'walk', null, 0, p.dead > 0 ? (p.fallT || 0) / 0.7 : null); });
+    if (!Q.veh && !Q.pass && !wardOpen) { heroLook(1 - cur); if (!skDraw(L, heroSk[1 - cur], Q.x, W.groundY(Q.x, Q.z), Q.z, Q.yaw, Q.sp > 3.2 ? 'run' : Q.sp > 0 ? 'walk' : 'idle', Q.sp > 3.2 ? clamp(Q.sp / 6.5, 0.8, 1.5) : Math.max(0.7, Q.sp / 1.6))) W.drawChar(L, heroM[1 - cur], Q.x, W.groundY(Q.x, Q.z), Q.z, Q.yaw, Q.walk, Q.sp > 5 ? 'run' : Q.sp > 0 ? 'walk' : 'idle', null, 0); }
+    if (!window.NCnoPeople) people.map((p) => [p, personPos(p)]).map((a) => [a[0], a[1], Math.hypot(a[1][0] - cam.eye[0], a[1][1] - cam.eye[2])]).sort((a, b) => a[2] - b[2]).forEach(([p, q, dd]) => { if (dd >= GFX[CFG.gfx].ppl) return; const yw = p.dead > 0 && p.hitDir != null ? p.hitDir + Math.PI : q[2] + (p.dir < 0 ? Math.PI : 0); if (dd < 75 && skDraw(L, p, q[0], W.groundY(q[0], q[1]), q[1], yw, p.dead > 0 ? 'death' : p.panic > 0 ? 'run' : 'walk', p.dead > 0 ? 1 : p.panic > 0 ? 1.1 : (p.sp / 1.4) * (p.skSlow || 1))) return; W.drawChar(L, p.look, q[0], W.groundY(q[0], q[1]), q[1], p.dead > 0 && p.hitDir != null ? p.hitDir + Math.PI : q[2] + (p.dir < 0 ? Math.PI : 0), p.walk, p.dead > 0 ? 'down' : p.panic > 0 ? 'run' : 'walk', null, 0, p.dead > 0 ? (p.fallT || 0) / 0.7 : null); });
     people.forEach((p) => { if (p.dead > 0 && p.fallT > 0.5) { const q = personPos(p), yw = (p.hitDir != null ? p.hitDir : q[2]), sc = Math.max(0.3, Math.min(1, (p.fallT - 0.5) / 2.5) * 0.7 + 0.3); L.push({ m: poolMesh, M: mul(T(q[0] + Math.sin(yw) * 0.9, 0.16, q[1] + Math.cos(yw) * 0.9), S(sc, 1, sc)), noShadow: true }); } });
     blood.forEach((b) => L.push({ m: bloodMesh, M: mul(T(b.x, b.y, b.z), S(b.flat ? b.s * 1.4 : b.s, b.flat ? 0.2 : b.s, b.flat ? b.s * 1.4 : b.s)), noShadow: true }));
     if (mission.kind === 'shoot') targets.forEach((t) => { if (!t.hit) L.push({ m: targetMesh, M: mul(T(t.x, t.y + Math.sin(time * 2 + t.z) * 0.2, t.z), Ry(time)) }); });
@@ -607,14 +654,15 @@
     tracers.forEach((t) => L.push({ m: tracerMesh, M: mul(T(t.x, t.y, t.z), mul(Ry(t.yaw), mul(Rx(-t.pitch), S(1, 1, t.len)))), noShadow: true }));
     if (flashT > 0 && !scoped()) { const f = fwd(P.yaw); L.push({ m: flashMesh, M: T(P.x + f[0] * 0.95 - Math.cos(P.yaw) * 0.3, P.y + 1.45, P.z + f[1] * 0.95 + Math.sin(P.yaw) * 0.3), noShadow: true }); }
     if (P.inside) L.push({ m: roomOf(P.inside).it.mesh, M: T(0, 0, 0), noShadow: true });
-    if (P.inside && W.FANS[P.inside.type]) { const r = roomOf(P.inside), b = P.inside, set = LOOKS[b.region] || looks, base = Math.abs(Math.round(b.cx * 7 + b.cz * 3));
-      W.FANS[b.type].forEach((f) => L.push({ m: interiors.fan.mesh, M: mul(T(r.ox + f[0], W.ROOM.h - 0.55, r.oz + f[1]), Ry(time * 9)), noShadow: true }));
+    if (P.inside && W.RES[P.inside.type]) { const r = roomOf(P.inside), b = P.inside, set = LOOKS[b.region] || looks, base = Math.abs(Math.round(b.cx * 7 + b.cz * 3));
+      (W.FANS[b.type] || []).forEach((f) => L.push({ m: interiors.fan.mesh, M: mul(T(r.ox + f[0], W.ROOM.h - 0.55, r.oz + f[1]), Ry(time * 9)), noShadow: true }));
       W.RES[b.type].forEach((lp, i) => { const ph = time * 0.32 + i * 2.1, u = (Math.sin(ph) + 1) / 2, a = lp[0], c = lp[1], mv = Math.abs(Math.cos(ph)) > 0.3;
-        W.drawChar(L, set[(base + i) % set.length], r.ox + a[0] + (c[0] - a[0]) * u, 0, r.oz + a[1] + (c[1] - a[1]) * u, Math.atan2(c[0] - a[0], c[1] - a[1]) + (Math.cos(ph) < 0 ? Math.PI : 0), time * 6, mv ? 'walk' : 'idle', null, 0); }); }
+        const rx = r.ox + a[0] + (c[0] - a[0]) * u, rz = r.oz + a[1] + (c[1] - a[1]) * u, ryw = Math.atan2(c[0] - a[0], c[1] - a[1]) + (Math.cos(ph) < 0 ? Math.PI : 0), rk = b.cx + ',' + b.cz + ',' + i; let re = resCache[rk]; if (!re) { re = resCache[rk] = {}; const st = SKL[b.region] || SKL.city; skFor(re, b.region, st[(base + i) % st.length]); }
+        if (!skDraw(L, re, rx, 0, rz, ryw, b.type === 'club' && i < 6 ? 'kick' : mv ? 'walk' : 'idle', b.type === 'club' ? 0.8 : 0.9)) W.drawChar(L, set[(base + i) % set.length], rx, 0, rz, ryw, time * 6, mv ? 'walk' : 'idle', null, 0); }); }
     if (!P.inside) W.bldgs.forEach((b) => { if (!b.doorP) return; const dx = b.doorP[0] - P.x, dz = b.doorP[2] - P.z, dd = dx * dx + dz * dz; if (dd > 1600) return; const ang = (1 - Math.max(0, Math.min(1, (Math.sqrt(dd) - 2.2) / 2.6))) * 1.5; L.push({ m: doorPanel, M: mul(T(b.doorP[0] - b.doorS[0] / 2, b.doorP[1], b.doorP[2]), mul(Ry(ang), S(b.doorS[0], b.doorS[1], 1))) }); });
     if (!P.inside) W.signals.forEach((sg) => { if (Math.abs(sg[0] - P.x) > 120 || Math.abs(sg[1] - P.z) > 120) return; const g = sigGreen(Math.abs(Math.cos(sg[2])) > 0.5); L.push({ m: g ? litG : litR, M: T(sg[0] + Math.sin(sg[2]) * 0.21, g ? 3.75 : 4.3, sg[1] + Math.cos(sg[2]) * 0.21), noShadow: true }); });
     if (!race && !P.inside && Math.hypot(P.x - W.RACE_DOCK[0], P.z - W.RACE_DOCK[1]) < 150) L.push({ m: doorMesh, M: T(W.RACE_DOCK[0], 0.2, W.RACE_DOCK[1]), noShadow: true });
-    cops.forEach((c) => { if (Math.hypot(c.x - cam.eye[0], c.z - cam.eye[2]) > 120) return; const gy = W.groundY(c.x, c.z); W.drawChar(L, c.look, c.x, gy, c.z, c.dead ? (c.hitDir || 0) + Math.PI : c.yaw, c.walk, c.dead ? 'down' : c.aim ? 'aim' : c.sp > 4 ? 'run' : c.sp > 0 ? 'walk' : 'idle', c.dead ? null : 'pistol', 0, c.dead ? c.fallT / 0.7 : null); });
+    cops.forEach((c) => { if (Math.hypot(c.x - cam.eye[0], c.z - cam.eye[2]) > 120) return; const gy = W.groundY(c.x, c.z); if (!c.inst) skFor(c, 'police'); if (skDraw(L, c, c.x, gy, c.z, c.dead ? (c.hitDir || 0) + Math.PI : c.yaw, c.dead ? 'death' : c.aim ? 'shoot' : c.sp > 4 ? 'run' : c.sp > 0 ? 'walk' : 'idle', c.sp > 4 ? 1.1 : 1, c.dead ? null : 'pistol', 0.05)) return; W.drawChar(L, c.look, c.x, gy, c.z, c.dead ? (c.hitDir || 0) + Math.PI : c.yaw, c.walk, c.dead ? 'down' : c.aim ? 'aim' : c.sp > 4 ? 'run' : c.sp > 0 ? 'walk' : 'idle', c.dead ? null : 'pistol', 0, c.dead ? c.fallT / 0.7 : null); });
     fx.forEach((p) => { const k = p.kind === 'smoke' ? 1 : Math.max(0.2, p.t / p.life); L.push({ m: fxMesh[p.kind], M: mul(T(p.x, p.y, p.z), S(p.s * k, p.s * k, p.s * k)), noShadow: true }); });
     if (!P.veh && !P.inside && !P.roof) W.bldgs.forEach((b) => { if (Math.abs(b.door[0] - P.x) < 28 && Math.abs(b.door[1] - P.z) < 28) L.push({ m: doorMesh, M: mul(T(b.door[0], W.groundY(b.door[0], b.door[1]) + 0.02, b.door[1]), Ry(time)), noShadow: true }); });
     if (P.inside && P.inside.type === 'hotel' && !P.suite) { const r = roomOf(P.inside); L.push({ m: doorMesh, M: T(r.ox + W.ROOM.w / 2 - 6.5, 0.02, r.oz - W.ROOM.d / 2 + 1), noShadow: true }); }

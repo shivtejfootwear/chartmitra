@@ -115,6 +115,9 @@ body.driving #heroSw,body.driving #bPhone{display:none!important}
 #bPunch{right:calc(max(34px,env(safe-area-inset-right)) + 186px);bottom:100px;width:62px;height:62px;flex-direction:column;font-size:20px;background:radial-gradient(circle at 40% 30%,#FFC07A,#FF7A1A 60%,#8A3A0A);border:2px solid rgba(255,255,255,.8)}#bPunch small{font-size:8px;font-weight:900}
 #vhp{position:fixed;left:50%;transform:translateX(-50%);bottom:max(84px,calc(env(safe-area-inset-bottom) + 84px));width:150px;padding:6px 10px;border-radius:12px;background:rgba(20,10,40,.72);color:#fff;font:900 11px Inter,sans-serif;pointer-events:none;z-index:6}#vhp i{display:block;height:7px;border-radius:4px;margin-top:4px;width:100%;background:#3BFF7A}
 #bRadio{left:calc(max(26px,env(safe-area-inset-left)) + 212px);bottom:118px;width:52px;height:52px;border-radius:50%;font-size:22px}
+#bSet{position:fixed;left:calc(max(14px,env(safe-area-inset-left)) + 200px);top:14px;width:44px;height:44px;border-radius:14px;border:0;display:grid;place-items:center;z-index:5}
+#setP{position:fixed;inset:0;background:rgba(8,4,20,.72);z-index:40;display:grid;place-items:center}#setP .sbox{width:min(560px,92vw);max-height:90vh;overflow:auto;background:rgba(30,20,60,.95);border-radius:20px;padding:16px 20px;color:#fff;font:800 12px Inter,sans-serif;border:1px solid rgba(255,255,255,.18)}
+#setP .st{display:block;font-size:18px;margin-bottom:8px;letter-spacing:1px}.srow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08)}.seg{display:flex;gap:4px}.seg i{font-style:normal;padding:7px 10px;border-radius:10px;background:rgba(255,255,255,.08);cursor:pointer}.seg i.on{background:linear-gradient(135deg,#FF4FA0,#7A3AFF)}#setP input{width:180px;accent-color:#FF4FA0}.sbtn{margin-top:12px;width:100%;padding:12px;border:0;border-radius:14px;background:linear-gradient(135deg,#22E6FF,#7A3AFF);color:#fff;font:900 14px Inter,sans-serif}
 [hidden]{display:none!important}
 </style></head>
 <body>
@@ -125,6 +128,15 @@ body.driving #heroSw,body.driving #bPhone{display:none!important}
 <div class="mapw"><canvas id="mm" width="120" height="120"></canvas></div>
 <div class="hpw glass"><b id="hp"></b></div><div id="hpNum">100</div><div id="search">SEARCHING</div><div id="wpDist"></div>
 <div id="hurt"></div>
+<button id="bSet" class="glass" aria-label="Settings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2.2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button>
+<div id="setP" hidden><div class="sbox"><b class="st">SETTINGS</b>
+<div class="srow"><span>GRAPHICS</span><div class="seg" id="sGfx"><i>SMOOTH</i><i>BALANCED</i><i>HD</i><i>ULTRA</i></div></div>
+<div class="srow"><span>FRAME RATE</span><div class="seg" id="sFps"><i>30</i><i>45</i><i>60</i></div></div>
+<div class="srow"><span>CAMERA SENSITIVITY</span><input id="sSens" type="range" min="40" max="200" value="100"></div>
+<div class="srow"><span>AIM SENSITIVITY</span><input id="sAim" type="range" min="40" max="200" value="100"></div>
+<div class="srow"><span>AIM ASSIST</span><div class="seg" id="sAssist"><i>OFF</i><i>ON</i></div></div>
+<div class="srow"><span>AUTO SMOOTH (stops heating)</span><div class="seg" id="sAuto"><i>OFF</i><i>ON</i></div></div>
+<button id="sClose" class="sbtn">DONE</button></div></div>
 <button id="back" class="glass" aria-label="Back to Khel Mela"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M15 18l-6-6 6-6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <div class="mission glass"><small>MISSION</small><b id="mText"></b></div>
 <div class="tr fadeHud" id="trHud">
@@ -180,7 +192,6 @@ body.driving #heroSw,body.driving #bPhone{display:none!important}
 </div></div>
 <div id="drive">
 <div id="vhp"><b>CAR 100%</b><i></i></div>
-<button id="bRadio" class="dbtn glass" aria-label="Radio">📻</button>
 <button id="bL" class="dbtn glass" aria-label="Steer left"><svg width="46" height="46" viewBox="0 0 24 24"><path d="M15 4L6 12l9 8z" fill="#fff"/></svg></button>
 <button id="bR" class="dbtn glass" aria-label="Steer right"><svg width="46" height="46" viewBox="0 0 24 24"><path d="M9 4l9 8-9 8z" fill="#fff"/></svg></button>
 <button id="bCam" class="dbtn glass" aria-label="Change camera"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
@@ -199,6 +210,9 @@ body.driving #heroSw,body.driving #bPhone{display:none!important}
 <div id="err" hidden>This phone does not support 3D (WebGL2). Please update Android System WebView from Play Store.</div>
 <script src="pause.js"></script>
 <script src="3d/km3d.js"></script>
+<script src="3d/skin.js"></script>
+<script src="3d/models/male.js"></script>
+<script src="3d/models/female.js"></script>
 <script src="3d/city.js"></script>
 <script src="3d/world2.js"></script>
 <script src="3d/world3.js"></script>

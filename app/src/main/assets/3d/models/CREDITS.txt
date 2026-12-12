@@ -1,0 +1,14 @@
+3D asset license register (Neon City)
+
+1. Universal Base Characters [Standard] - Quaternius (https://quaternius.com)
+   License: CC0 1.0 Universal (public domain). Files used: Superhero_Male_FullBody.gltf,
+   Superhero_Female_FullBody.gltf, skin textures (Light/Dark), normal maps, eye texture,
+   hair styles Hair_Buzzed, Hair_SimpleParted, Hair_Long, Hair_Beard, Hair_Buns, Hair_BuzzedFemale,
+   eyebrows. Integrated in male.js / female.js (textures resized to 1024/512 px).
+
+2. Animated Characters Protagonists (1.2) - Kenney (www.kenney.nl)
+   License: CC0 1.0 Universal. Files used: animations idle, walk, run, jump, shoot, punch, death,
+   crouch, kick (GLB), retargeted onto the Quaternius skeleton. The Kenney character meshes are not used.
+
+Clothing colours are painted at run time through clothing masks made from the Quaternius textures.
+Build script: tools/build_models.py

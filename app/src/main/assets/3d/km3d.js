@@ -23,7 +23,7 @@
     return [x, y, z];
   }
   // material codes (4th vertex value): 0 plain, 0.01-1 emissive, 2 water, 3 facade, 4 asphalt, 5 tiles, 6 sand, 7 grass, 8 car paint, 9 skin, 10 glass, 11 hair, 12 cloth
-  M.MAT = { WATER: 2, FACADE: 3, ROAD: 4, TILE: 5, SAND: 6, GRASS: 7, PAINT: 8, SKIN: 9, GLASS: 10, HAIR: 11, CLOTH: 12, BARK: 13, LEAF: 14, FLORAL: 15, DENIM: 16, CHROME: 17 };
+  M.MAT = { WATER: 2, FACADE: 3, ROAD: 4, TILE: 5, SAND: 6, GRASS: 7, PAINT: 8, SKIN: 9, GLASS: 10, HAIR: 11, CLOTH: 12, BARK: 13, LEAF: 14, FLORAL: 15, DENIM: 16, CHROME: 17, TERRAIN: 18, FALL: 19 };
 
   // ---------- mesh builder ----------
   M.Mesh = function () { this.d = []; };
@@ -105,6 +105,13 @@
     else if(mt==15){ vec2 q=vO.xy*30.+vO.z*21.; float fl=smoothstep(.62,.72,nz(q)); float lf=smoothstep(.55,.62,nz(q*.6+9.)); base=mix(base,vec3(1.,.95,.8),fl*.85); base=mix(base,base*.55,lf*(1.-fl)*.8); }
     else if(mt==16){ base*=.85+.25*nz(vec2(vO.x*80.,vO.y*12.)+vO.z*40.); base=mix(base,base*1.3,smoothstep(.5,.8,nz(vO.xy*6.+vO.z*3.))*.5); }
     else if(mt==17){ spec=2.; gloss=160.; refl=.85; }
+    else if(mt==18){ float sl=1.-nn.y, n1=fbm(vW.xz*.05), n2=fbm(vW.xz*.55), n3=nz(vW.xz*5.);
+      vec3 gr=mix(vec3(.27,.46,.18),vec3(.42,.58,.24),n1)*(.78+.4*n2); gr=mix(gr,vec3(.55,.53,.3)*(.85+.3*n2),smoothstep(.62,.85,n1)*.45); gr*=.9+.18*n3;
+      vec3 rk=mix(vec3(.4,.37,.34),vec3(.6,.56,.5),fbm(vec2(vW.x+vW.z,vW.y*1.6)*.3))*(.8+.3*n3); rk*=.92+.12*step(.5,fract(vW.y*.45+fbm(vW.xz*.15)*2.));
+      vec3 dirt=vec3(.45,.36,.26)*(.85+.3*n2); float rkm=smoothstep(.26,.44,sl+(n2-.5)*.16), dm=smoothstep(.16,.26,sl)*(1.-rkm)*.6;
+      float sn=smoothstep(110.,140.,vW.y+n1*30.)*(1.-smoothstep(.5,.75,sl));
+      base=mix(mix(mix(gr,dirt,dm),rk,rkm),vec3(.95,.97,1.)*(.92+.08*n2),sn)*mix(vec3(1.),base*1.5,.2); spec=.05; gloss=8.; }
+    else if(mt==19){ float s=fract(vW.y*.8+time*2.4+nz(vec2((vW.x+vW.z)*2.,0.))*.7); float f=nz(vec2((vW.x+vW.z)*7.,vW.y*2.+time*7.)); base=mix(vec3(.5,.72,.88),vec3(1.),smoothstep(.35,1.,f*.7+s*.5)); emi=.22; spec=.8; gloss=50.; }
     else if(mt==3){ // facade: frames, sills, windows
       vec2 q = abs(nn.x)>.5 ? vec2(vW.z,vW.y) : vec2(vW.x,vW.y); vec2 cell=vec2(2.6,3.2); vec2 f=fract(q/cell); vec2 id=floor(q/cell);
       bool side = abs(nn.y)<.5;
@@ -230,7 +237,7 @@
     };
     // --- shadow pass, centred in front of the camera
     let lvp = null;
-    if (this.sm) {
+    if (this.sm && !this.noShadows) {
       const R = this.shadowRange, c = cam.shadowAt || [cam.eye[0] + fw[0] * R * 0.55, 0, cam.eye[2] + fw[2] * R * 0.55];
       const tex = (R * 2) / this.shadowSize, sx = Math.round(c[0] / tex) * tex, sz = Math.round(c[2] / tex) * tex;
       const L = e.sunDir, eye = [sx + L[0] * 150, L[1] * 150, sz + L[2] * 150];
@@ -242,6 +249,7 @@
       const near = (m) => { if (!m.box) return true; const cx = (m.box[0] + m.box[2]) / 2, cz = (m.box[1] + m.box[3]) / 2, rad = Math.hypot(m.box[2] - m.box[0], m.box[3] - m.box[1]) / 2; return Math.hypot(cx - sx, cz - sz) < R * 1.6 + rad; };
       this.meshes.forEach((m) => { if (m.noShadow || !near(m)) return; gl.bindVertexArray(m.vao); gl.drawArrays(gl.TRIANGLES, 0, m.n); });
       if (dyn) dyn.forEach((d) => { if (d.noShadow) return; gl.uniformMatrix4fv(this.depth.u.model, false, d.M); gl.bindVertexArray(d.m.vao); gl.drawArrays(gl.TRIANGLES, 0, d.m.n); });
+      if (this.onShadow) this.onShadow(gl, lvp);
       gl.disable(gl.POLYGON_OFFSET_FILL);
     }
     // --- sky
@@ -259,7 +267,7 @@
     gl.uniform3fv(mp.u.camPos, cam.eye); gl.uniform1f(mp.u.fogD, e.fogD * (cam.fogK || 1)); if (mp.u.night) gl.uniform1f(mp.u.night, e.night == null ? 0.5 : e.night); if (mp.u.wet) gl.uniform1f(mp.u.wet, e.wet || 0); gl.uniform1f(mp.u.time, time || 0);
     this.meshes.forEach((m) => { if (!visible(m)) return; gl.bindVertexArray(m.vao); gl.drawArrays(gl.TRIANGLES, 0, m.n); });
     if (dyn) dyn.forEach((d) => { gl.uniformMatrix4fv(mp.u.model, false, d.M); gl.bindVertexArray(d.m.vao); gl.drawArrays(gl.TRIANGLES, 0, d.m.n); });
-    gl.uniformMatrix4fv(mp.u.model, false, IDENT); gl.bindVertexArray(null); gl.disable(gl.DEPTH_TEST);
+    gl.uniformMatrix4fv(mp.u.model, false, IDENT); gl.bindVertexArray(null); if (this.onScene) this.onScene({ vp, e, cam, lvp, sm: this.sm }); gl.disable(gl.DEPTH_TEST);
     // --- glow
     const B1 = this.b1, B2 = this.b2;
     gl.bindFramebuffer(gl.FRAMEBUFFER, B1.f); gl.viewport(0, 0, B1.w, B1.h); gl.useProgram(this.bright.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, S.t); gl.uniform1i(this.bright.u.t, 0); this.quad();
