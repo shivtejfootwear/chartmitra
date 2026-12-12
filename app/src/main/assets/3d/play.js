@@ -116,6 +116,8 @@
   const sigGreen = (zAxis) => (Math.floor(time / 9) % 2 === 0) === zAxis;
   const meshes = { pink: W.carMesh(R, '#FF4FA0', { glow: '#FF2BD6', stripe: '#FFFFFF' }), blue: W.carMesh(R, '#1E7BFF', { stripe: '#F2F2F2' }), police: W.carMesh(R, '#F2F2F2', { police: true }), taxi: W.carMesh(R, '#FFC21F', { taxi: true }), boat: W.boatMesh(R), bike: W.bikeMesh(R, '#E0A21A'), bike2: W.bikeMesh(R, '#E53935') };
   const carCols = ['#4FD8FF', '#9B6BFF', '#FFFFFF', '#FF7043', '#2A2A35', '#E53935'].map((c, i) => W.carMesh(R, c, { type: i % 2 ? 'sedan' : 'sports' }));
+  // user's GLB cars (red sports coupe + saloon), repainted in a few colours, join the traffic
+  if (window.NCProps && NCProps.has('redcar')) [['redcar', '#C8102E'], ['lavcar', '#7A7FB8'], ['redcar', '#18181C'], ['lavcar', '#C9CCD2'], ['redcar', '#F4F4F4'], ['lavcar', '#1E5A3A']].forEach((q) => { const m = NCProps.mesh(R, q[0], K.hex(q[1])); if (m) carCols.push(m); });
   const bloodMesh = (() => { const m = new K.Mesh(); m.ball(0, 0, 0, 0.045, '#A00818', 0, 1, 4); return R.add(m, null, true); })();
   const poolMesh = (() => { const m = new K.Mesh(); m.cyl(0, 0.012, 0, 1, 1, 0.004, 16, '#4A0208', 0); m.cyl(0.25, 0.013, 0.2, 0.55, 0.55, 0.004, 12, '#5A040C', 0); return R.add(m, null, true); })();
   let blood = [];
@@ -524,9 +526,12 @@
   P.inside = null; P.roof = null;
   // ---------- farm animals ----------
   const AM = W.animalMeshes(R), animals = [];
-  (W.HERDS || []).forEach((h) => { for (let k = 0; k < h[4]; k++) { const a = Math.random() * 6.28, r = Math.random() * h[3], A = W.ANIM[h[0]]; animals.push({ kind: h[0], A, mesh: AM[h[0]][k % AM[h[0]].length], home: [h[1], h[2], h[3]], x: h[1] + Math.cos(a) * r, z: h[2] + Math.sin(a) * r, yaw: Math.random() * 6.28, tx: 0, tz: 0, wait: Math.random() * 4, walk: 0, hp: A.hp, dead: 0, panic: 0, barT: 0, sp: 0, voiceT: 2 + Math.random() * 12 }); } });
+  const AK = (window.KM_ASSETS || {}).animals, ANM = {}; if (AK && window.NCSkin) Object.keys(AK).forEach((k) => { try { ANM[k] = NCSkin.load(R, AK[k]); } catch (e) { console.error('animal ' + k, e); } });
+  const skinOf = (kind) => kind === 'sheep' ? (Math.random() < 0.3 ? 'ram' : 'sheep') : kind === 'goat' ? (Math.random() < 0.35 ? 'kid' : 'goat') : kind === 'cow' ? 'cow' : null;
+  let anCount = 0, anCut = 75; const AN_MAX = 18;
+  (W.HERDS || []).forEach((h) => { for (let k = 0; k < h[4]; k++) { const a = Math.random() * 6.28, r = Math.random() * h[3], A = W.ANIM[h[0]]; animals.push({ kind: h[0], A, skm: skinOf(h[0]), tint: 0.9 + Math.random() * 0.14, mesh: AM[h[0]][k % AM[h[0]].length], home: [h[1], h[2], h[3]], x: h[1] + Math.cos(a) * r, z: h[2] + Math.sin(a) * r, yaw: Math.random() * 6.28, tx: 0, tz: 0, wait: Math.random() * 4, walk: 0, hp: A.hp, dead: 0, panic: 0, barT: 0, sp: 0, voiceT: 2 + Math.random() * 12 }); } });
   const IN_ANIM = { cabin: [['hen', [1, 3.2], [3.5, 5]], ['hen', [2, 5.4], [4, 3.6]], ['hen', [0.5, 4.2], [2.6, 6]], ['goat', [7.2, 4.4], [7.8, 4.4]]], hut: [['hen', [-1, 5], [1, 4]], ['hen', [0, 6], [2, 5]], ['goat', [6.5, 2.6], [6.9, 3.4]]] };
-  const inAnimals = {}; Object.keys(IN_ANIM).forEach((t) => { inAnimals[t] = IN_ANIM[t].map((q, i) => ({ kind: q[0], A: W.ANIM[q[0]], mesh: AM[q[0]][i % AM[q[0]].length], a: q[1], b: q[2], yaw: 0, walk: 0, sp: 0, dead: 0 })); });
+  const inAnimals = {}; Object.keys(IN_ANIM).forEach((t) => { inAnimals[t] = IN_ANIM[t].map((q, i) => ({ kind: q[0], A: W.ANIM[q[0]], skm: skinOf(q[0]), tint: 1, mesh: AM[q[0]][i % AM[q[0]].length], a: q[1], b: q[2], yaw: 0, walk: 0, sp: 0, dead: 0 })); });
   function hurtAnimal(a, dmg, dir, bx, by, bz) { if (a.dead > 0) return; const gy = W.groundY(a.x, a.z), dd = Math.hypot(a.x - P.x, a.z - P.z);
     for (let k = 0; k < 12; k++) blood.push({ x: bx == null ? a.x : bx, y: by == null ? gy + a.A.h : by, z: bz == null ? a.z : bz, vx: Math.sin(dir) * 1.8 + (Math.random() - 0.5) * 2.2, vy: 0.6 + Math.random() * 1.8, vz: Math.cos(dir) * 1.8 + (Math.random() - 0.5) * 2.2, t: 6 + Math.random() * 3, s: 0.6 + Math.random() * 0.8 });
     a.hp -= dmg; a.barT = 3; hitT = 0.2; animals.forEach((o) => { if (Math.hypot(o.x - a.x, o.z - a.z) < 25) o.panic = 7; });
@@ -546,6 +551,12 @@
     });
   }
   function drawAnimal(L, a, x, y, z) { const A = a.A, fall = a.dead > 0 ? Math.min(1, (a.fallT || 0) * 3) : 0, bob = a.sp > 0 ? Math.abs(Math.sin(a.walk)) * 0.03 : 0;
+    const md = a.skm && ANM[a.skm]; if (md && anCount < AN_MAX && Math.hypot(x - cam.eye[0], z - cam.eye[2]) <= anCut) { anCount++;
+      if (!a.inst) a.inst = NCSkin.instance(md, { tint: [a.tint, a.tint, a.tint * 0.98] });
+      const run = a.sp > A.sp * 1.6, clip = fall ? 'idle' : run ? 'gallop' : a.sp > 0 ? 'walk' : ((Math.floor(time / 7 + (a.tint * 50)) % 3) ? 'graze' : 'idle');
+      NCSkin.play(a.inst, clip, 0.3, fall ? 0 : run ? clamp(a.sp / (A.sp * 3), 0.7, 1.4) : a.sp > 0 ? clamp(a.sp / A.sp, 0.7, 1.4) : 1); NCSkin.update(a.inst, drawDt);
+      NCSkin.push(a.inst, mul(T(x, y, z), mul(Ry(a.yaw), K.mat.Rz(fall * 1.45))));
+      if (fall && a.fallT > 0.4) { const k = Math.min(1, a.fallT / 3) * A.r * 1.6; L.push({ m: AM.pool, M: mul(T(x, y + 0.01, z), S(k, 1, k)), noShadow: true }); } return; }
     const B = mul(T(x, y + bob, z), mul(Ry(a.yaw), K.mat.Rz(fall * 1.45))); L.push({ m: a.mesh, M: B });
     A.legs.forEach((lg, i) => { const sw = a.sp > 0 && !fall ? Math.sin(a.walk + ((i === 0 || i === 3) ? 0 : Math.PI)) * 0.5 : fall ? 0.5 : 0; L.push({ m: AM[a.kind + 'Leg'], M: mul(B, mul(T(lg[0], A.legH, lg[1]), Rx(sw))) }); });
     if (fall && a.fallT > 0.4) { const k = Math.min(1, a.fallT / 3) * A.r * 1.6; L.push({ m: AM.pool, M: mul(T(x, y + 0.01, z), S(k, 1, k)), noShadow: true }); } }
@@ -632,12 +643,13 @@
   // ---------- draw ----------
   function frame(now) { if (window.kmPaused) { last = now; return requestAnimationFrame(frame); } if (now - last < 1000 / CFG.fps - 3) return requestAnimationFrame(frame); const raw = (now - last) / 1000, rdt = Math.max(0, Math.min(0.05, raw)); last = now;
     frameT = lerp(frameT, Math.min(raw, 0.2), 0.05); if (CFG.auto) { if (frameT > 1.45 / CFG.fps) { slowT += raw; if (slowT > 3 && autoDpr < 0.9) { autoDpr += 0.15; slowT = 0; applyGfx(); } } else if (frameT < 1.1 / CFG.fps) { slowT -= raw; if (slowT < -12 && autoDpr > 0) { autoDpr = Math.max(0, autoDpr - 0.15); slowT = 0; applyGfx(); } } } const dt = rdt * (slow ? 0.35 : 1); try { meta(rdt); update(dt); draw(); hud(); } catch (e) { console.error(e); } requestAnimationFrame(frame); }
-  function draw() { skCount = 0;
+  function draw() { skCount = 0; anCount = 0;
     const L = [];
     if (!window.NCnoPeople) vehicles.forEach((v) => { if (Math.hypot(v.x - cam.eye[0], v.z - cam.eye[2]) >= 230) return; let vy, pit = 0; if (v.type === 'boat') vy = W.waterSurf(v.x, v.z) - 0.5 + Math.sin(time * 2 + v.x) * 0.06; else if (v.route) { vy = v.y; pit = v.pitch || 0; } else { const f = fwd(v.yaw), a = W.terrainY(v.x + f[0] * 1.8, v.z + f[1] * 1.8), b = W.terrainY(v.x - f[0] * 1.8, v.z - f[1] * 1.8); vy = (a + b) / 2; pit = Math.atan2(a - b, 3.6); } v.vy = vy; L.push({ m: v.mesh, M: mul(T(v.x, vy, v.z), mul(Ry(v.yaw), mul(Rx(-pit), K.mat.Rz(v.lean || 0)))) }); });
     if (P.veh && P.veh.type === 'bike') { const v = P.veh, l2 = []; W.drawChar(l2, hero(), 0, 0, 0, 0, 0, 'ride', null, 0); const B = mul(T(v.x, v.vy || 0, v.z), mul(Ry(v.yaw), K.mat.Rz(v.lean || 0))); l2.forEach((d) => L.push({ m: d.m, M: mul(B, d.M), noShadow: d.noShadow })); }
     if (!P.veh && !scoped()) { const dance = P.danceT > 0, md = P.mode === 'swim' ? 'swim' : punchT > 0 ? 'aim' : dance ? 'walk' : P.aiming ? 'aim' : P.moveSp > 5 ? 'run' : P.moveSp > 0 ? 'walk' : 'idle'; heroLook(cur); const air = P.mode === 'foot' && P.y > W.groundY(P.x, P.z) + 0.35; let hc = 'idle', hs = 1; if (P.hp <= 0) hc = 'death'; else if (punchT > 0) hc = 'punch'; else if (air) hc = 'jump'; else if (P.aiming || fireCd > -0.25) hc = 'shoot'; else if (P.moveSp > 3.2) { hc = 'run'; hs = clamp(P.moveSp / 6.5, 0.8, 1.5); } else if (P.moveSp > 0) { hc = 'walk'; hs = Math.max(0.7, P.moveSp / 1.6); } else if (dance) hc = 'kick';
       if (!skDraw(L, heroSk[cur], P.x, P.y, P.z, P.yaw, hc, hs, punchT > 0 || dance || P.mode === 'swim' ? null : weapon().id, P.aiming ? camPitch * 0.9 : 0.05)) W.drawChar(L, hero(), P.x, P.y + (dance ? Math.abs(Math.sin(time * 7)) * 0.08 : 0), P.z, dance ? P.yaw + Math.sin(time * 2.2) * 1.4 : P.yaw, dance ? time * 7 : P.walk, md, punchT > 0 || dance ? null : weapon().id, P.aiming ? -camPitch : 0); }
+    { const ds = []; animals.forEach((a) => { if (a.skm) { const d = Math.hypot(a.x - cam.eye[0], a.z - cam.eye[2]); if (d < 75) ds.push(d); } }); ds.sort((p, q) => p - q); anCut = ds.length > AN_MAX ? ds[AN_MAX - 1] : 75; }
     if (!P.inside) { animals.forEach((a) => { if (Math.abs(a.x - cam.eye[0]) < 120 && Math.abs(a.z - cam.eye[2]) < 120) drawAnimal(L, a, a.x, W.groundY(a.x, a.z), a.z); });
       runners.forEach((r) => { if (!r.inst) skFor(r, 'city'); if (!skDraw(L, r, r.x, W.groundY(r.x, r.z), r.z, r.yaw, r.t < 1.1 ? 'crouch' : 'run', 1.2)) W.drawChar(L, r.look, r.x, W.groundY(r.x, r.z), r.z, r.yaw, r.walk, r.t < 1.1 ? 'down' : 'run', null, 0, Math.min(1, r.t * 2) * (r.t < 1.1 ? 1 : 0)); });
       cash.forEach((c) => L.push({ m: cashMesh, M: mul(T(c.x, W.groundY(c.x, c.z) + 0.25 + Math.sin(time * 3) * 0.08, c.z), Ry(time * 2)) }));

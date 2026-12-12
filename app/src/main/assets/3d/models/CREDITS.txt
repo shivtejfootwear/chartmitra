@@ -12,3 +12,8 @@
 
 Clothing colours are painted at run time through clothing masks made from the Quaternius textures.
 Build script: tools/build_models.py
+
+--- Added Dec 2026 ---
+Kenney "Road Block Kit" 2.0 (www.kenney.nl) - CC0 1.0 Public Domain. Used: tree, tree-pine, tree-tall, tree-forest, tree-forest-pine, rocks, rocks-large, rocks-grey, rocks-grey-large (baked to vertex colours in props.js).
+Provided by the app owner (licence as supplied by him): sheep, ram, goat, kid-goat, dairy-cow (animated, animals.js); red-sports-car-v2 and make-a-new-3d-v1 (cars, props.js); monstera-concrete-pot (planter, props.js).
+Build script: tools/build_assets2.py

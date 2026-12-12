@@ -4,20 +4,20 @@
   const K = window.KM3D;
   const b64 = (s, T) => { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new T(u.buffer); };
   const VS = `#version 300 es
-  layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec2 aUV; layout(location=3) in vec4 aJ; layout(location=4) in vec4 aW;
+  layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec2 aUV; layout(location=3) in vec4 aJ; layout(location=4) in vec4 aW; layout(location=5) in vec4 aC;
   uniform mat4 vp, model, lvp; uniform sampler2D bones;
-  out vec3 vW; out vec3 vN; out vec2 vUV; out vec4 vL;
+  out vec3 vW; out vec3 vN; out vec2 vUV; out vec4 vL; out vec4 vC;
   mat4 bm(float f){ int i=int(f+.5); return mat4(texelFetch(bones,ivec2(0,i),0),texelFetch(bones,ivec2(1,i),0),texelFetch(bones,ivec2(2,i),0),texelFetch(bones,ivec2(3,i),0)); }
-  void main(){ mat4 sk=bm(aJ.x)*aW.x+bm(aJ.y)*aW.y+bm(aJ.z)*aW.z+bm(aJ.w)*aW.w; vec4 w=model*sk*vec4(aP,1.); vW=w.xyz; vN=mat3(model)*mat3(sk)*aN; vUV=aUV; vL=lvp*w; gl_Position=vp*w; }`;
+  void main(){ mat4 sk=bm(aJ.x)*aW.x+bm(aJ.y)*aW.y+bm(aJ.z)*aW.z+bm(aJ.w)*aW.w; vec4 w=model*sk*vec4(aP,1.); vW=w.xyz; vN=mat3(model)*mat3(sk)*aN; vUV=aUV; vC=aC; vL=lvp*w; gl_Position=vp*w; }`;
   const FS = `#version 300 es
   precision highp float; precision highp sampler2DShadow;
-  in vec3 vW; in vec3 vN; in vec2 vUV; in vec4 vL; out vec4 o;
+  in vec3 vW; in vec3 vN; in vec2 vUV; in vec4 vL; in vec4 vC; out vec4 o;
   uniform sampler2D tex, nrm, msk; uniform sampler2DShadow sm; uniform float hasN, useShadow, smTexel, fogD, cut, night, useMask, isHair, denim; uniform vec3 tint, hairCol, cTop, cBot, cShoe;
   float hs(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
   uniform vec3 sunDir, sunCol, skyCol, gndCol, fogCol, camPos;
   float shadow(){ if(useShadow<.5) return 1.; vec3 q=vL.xyz/vL.w*.5+.5; if(q.x<0.||q.y<0.||q.x>1.||q.y>1.||q.z>1.) return 1.; float s=0.; for(int x=-1;x<=1;x++) for(int y=-1;y<=1;y++) s+=texture(sm,vec3(q.xy+vec2(x,y)*smTexel,q.z-.0015)); return s/9.; }
-  void main(){ vec4 c=texture(tex,vUV); if(c.a<cut) discard; vec3 n=normalize(vN);
-    if(isHair>.5) c.rgb=c.rgb*hairCol*1.7; else if(useMask>.5){ c.rgb*=tint; vec4 m=texture(msk,vUV); float sh=m.a*1.3, fab=.94+.06*hs(floor(vUV*900.)); vec3 b=cBot; if(denim>.5) b*=.86+.2*hs(floor(vUV*vec2(500.,1100.)))+.06*sin(vUV.x*2600.+vUV.y*2600.); c.rgb=mix(c.rgb,cTop*sh*fab,m.r); c.rgb=mix(c.rgb,b*sh,m.g); c.rgb=mix(c.rgb,cShoe*sh,m.b); }
+  void main(){ vec4 c=texture(tex,vUV); if(c.a<cut) discard; c.rgb*=vC.rgb; vec3 n=normalize(vN);
+    if(isHair>.5) c.rgb=c.rgb*hairCol*1.7; else if(useMask>.5){ c.rgb*=tint; vec4 m=texture(msk,vUV); float sh=m.a*1.3, fab=.94+.06*hs(floor(vUV*900.)); vec3 b=cBot; if(denim>.5) b*=.86+.2*hs(floor(vUV*vec2(500.,1100.)))+.06*sin(vUV.x*2600.+vUV.y*2600.); c.rgb=mix(c.rgb,cTop*sh*fab,m.r); c.rgb=mix(c.rgb,b*sh,m.g); c.rgb=mix(c.rgb,cShoe*sh,m.b); } else if(useMask<-.5) c.rgb*=tint;
     if(hasN>.5){ vec3 dp1=dFdx(vW), dp2=dFdy(vW); vec2 du1=dFdx(vUV), du2=dFdy(vUV); vec3 a=cross(dp2,n), b=cross(n,dp1); vec3 T=a*du1.x+b*du2.x, B=a*du1.y+b*du2.y; float iv=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-12)); vec3 tn=texture(nrm,vUV).xyz*2.-1.; n=normalize(mat3(T*iv,B*iv,n)*tn); }
     vec3 v=normalize(camPos-vW); float sh=shadow(); float dif=max(dot(n,sunDir),0.)*sh; vec3 hemi=mix(gndCol,skyCol,n.y*.5+.5);
     vec3 col=c.rgb*(hemi*.9+sunCol*dif*1.1); vec3 hv=normalize(sunDir+v); col+=sunCol*pow(max(dot(n,hv),0.),24.)*.18*sh; col+=sunCol*pow(1.-max(dot(n,v),0.),3.)*.16;
@@ -37,19 +37,20 @@
   const S = { ready: false, queue: [] };
   S.load = function (R, A) {
     const gl = R.gl; if (!S.prog) { S.prog = prog(gl, VS, FS); S.dprog = prog(gl, DVS, DFS); }
-    const verts = b64(A.verts, Float32Array), joints = b64(A.joints, Uint8Array), weights = b64(A.weights, Float32Array), idx = b64(A.idx, A.idx32 ? Uint32Array : Uint16Array);
+    const verts = b64(A.verts, Float32Array), joints = b64(A.joints, Uint8Array), weights = A.w8 ? b64(A.weights, Uint8Array) : b64(A.weights, Float32Array), idx = b64(A.idx, A.idx32 ? Uint32Array : Uint16Array);
     const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
     const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, verts, gl.STATIC_DRAW);
     [[0, 3, 0], [1, 3, 12], [2, 2, 24]].forEach((a) => { gl.enableVertexAttribArray(a[0]); gl.vertexAttribPointer(a[0], a[1], gl.FLOAT, false, 32, a[2]); });
     const jb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, jb); gl.bufferData(gl.ARRAY_BUFFER, joints, gl.STATIC_DRAW); gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 4, gl.UNSIGNED_BYTE, false, 4, 0);
-    const wb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, wb); gl.bufferData(gl.ARRAY_BUFFER, weights, gl.STATIC_DRAW); gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 4, gl.FLOAT, false, 16, 0);
+    const wb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, wb); gl.bufferData(gl.ARRAY_BUFFER, weights, gl.STATIC_DRAW); gl.enableVertexAttribArray(4); if (A.w8) gl.vertexAttribPointer(4, 4, gl.UNSIGNED_BYTE, true, 4, 0); else gl.vertexAttribPointer(4, 4, gl.FLOAT, false, 16, 0);
+    if (A.cols) { const cb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, cb); gl.bufferData(gl.ARRAY_BUFFER, b64(A.cols, Uint8Array), gl.STATIC_DRAW); gl.enableVertexAttribArray(5); gl.vertexAttribPointer(5, 4, gl.UNSIGNED_BYTE, true, 4, 0); }
     const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW); gl.bindVertexArray(null);
     const tex = {}; Object.keys(A.tex).forEach((k) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(k.endsWith('N') ? [128, 128, 255, 255] : [200, 160, 130, 255])); tex[k] = t;
       const im = new Image(); im.onload = () => { gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); const ext = gl.getExtension('EXT_texture_filter_anisotropic'); if (ext) gl.texParameterf(gl.TEXTURE_2D, ext.TEXTURE_MAX_ANISOTROPY_EXT, 4); im.done = true; }; im.src = A.tex[k]; });
     const B = A.bones, n = B.names.length, clips = {};
     Object.keys(A.clips).forEach((k) => { const c = A.clips[k]; clips[k] = { fps: c.fps, n: c.n, loop: c.loop, rot: b64(c.rot, Float32Array), hip: b64(c.hip, Float32Array), dur: (c.n - 1) / c.fps }; });
     const btex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, btex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, 4, n, 0, gl.RGBA, gl.FLOAT, null); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-    const model = { vao, count: idx.length, idxType: A.idx32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, groups: A.groups, tex, n, names: B.names, parent: B.parent, t: B.t, r: B.r, s: B.s, ibm: new Float32Array(B.ibm), clips, btex, pelvis: B.names.indexOf('pelvis'), height: A.height, hairTex: A.hairTex || {}, browTex: A.hairTex && A.hairTex.Hair_Long === 'hair2' && !A.hairTex.Hair_Beard ? 'hair2' : 'hair1' };
+    const model = { vao, count: idx.length, idxType: A.idx32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, groups: A.groups, tex, n, names: B.names, parent: B.parent, t: B.t, r: B.r, s: B.s, ibm: new Float32Array(B.ibm), clips, btex, pelvis: B.names.indexOf('pelvis'), height: A.height, kind: A.kind || 'human', hasCol: !!A.cols, hairTex: A.hairTex || {}, browTex: A.hairTex && A.hairTex.Hair_Long === 'hair2' && !A.hairTex.Hair_Beard ? 'hair2' : 'hair1' };
     if (!R.onScene) { R.onScene = (c) => S.draw(gl, c); R.onShadow = (gl2, lvp) => S.drawShadow(gl, lvp); }
     S.ready = true; return model;
   };
@@ -85,7 +86,8 @@
     gl.uniformMatrix4fv(u.vp, false, c.vp); gl.uniformMatrix4fv(u.lvp, false, c.lvp || new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1])); gl.uniform1f(u.useShadow, c.lvp ? 1 : 0);
     if (c.sm) { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, c.sm.t); gl.uniform1i(u.sm, 2); gl.uniform1f(u.smTexel, 1 / c.sm.size); }
     ['sunDir', 'sunCol', 'skyCol', 'gndCol', 'fogCol'].forEach((k) => gl.uniform3fv(u[k], e[k])); gl.uniform3fv(u.camPos, c.cam.eye); gl.uniform1f(u.fogD, e.fogD * (c.cam.fogK || 1));
-    S.queue.forEach((q) => { const m = q.inst.model; bind(gl, u, q.inst); gl.uniformMatrix4fv(u.model, false, q.M); gl.bindVertexArray(m.vao);
+    S.queue.forEach((q) => { const m = q.inst.model; bind(gl, u, q.inst); gl.uniformMatrix4fv(u.model, false, q.M); gl.bindVertexArray(m.vao); if (!m.hasCol) gl.vertexAttrib4f(5, 1, 1, 1, 1);
+      if (m.kind === 'anim') { gl.uniform3fv(u.tint, q.inst.look.tint); gl.uniform1f(u.useMask, -1); gl.uniform1f(u.isHair, 0); gl.uniform1f(u.cut, 0); m.groups.forEach((g) => { const key = g[2], nt = m.tex[key + 'N']; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, m.tex[key]); gl.uniform1i(u.tex, 0); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, nt || m.tex[key]); gl.uniform1i(u.nrm, 1); gl.uniform1f(u.hasN, nt ? 1 : 0); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, m.tex[key]); gl.uniform1i(u.msk, 4); gl.drawElements(gl.TRIANGLES, g[1], m.idxType, g[0] * (m.idxType === gl.UNSIGNED_INT ? 4 : 2)); }); return; }
       const L = q.inst.look; gl.uniform3fv(u.tint, L.tint); gl.uniform3fv(u.hairCol, L.hairCol); gl.uniform3fv(u.cTop, L.top); gl.uniform3fv(u.cBot, L.bot); gl.uniform3fv(u.cShoe, L.shoe); gl.uniform1f(u.denim, L.denim ? 1 : 0);
       m.groups.forEach((g) => { const key = g[2], isB = key === 'body', isE = key === 'eyes', isH = !isB && !isE; if (isH && key !== 'brows' && key !== L.hair && !(L.beard && key === 'Hair_Beard')) return;
         const tk = isB ? L.skin : isE ? 'eyes' : key === 'brows' ? m.browTex : m.hairTex[key]; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, m.tex[tk]); gl.uniform1i(u.tex, 0);

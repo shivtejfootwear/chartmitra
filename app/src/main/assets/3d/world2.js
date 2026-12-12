@@ -257,6 +257,14 @@
     // forest, mountains, grassland, desert plants, lake shore
     for (let k = 0; k < 560; k++) { const q = rp(FOR, 1.05); if (ok(q[0], q[1])) put(chunkOf(q[0], q[1]), tY(q[0], q[1]) - 0.1, (t) => H2.pine(t, q[0], q[1], 9 + rnd() * 8)); }
     for (let k = 0; k < 700; k++) { const q = rp(MTN, 1.35), h = tY(q[0], q[1]); if (h > 5 && h < 60 && ok(q[0], q[1])) put(chunkOf(q[0], q[1]), h - 0.1, (t) => H2.pine(t, q[0], q[1], 8 + rnd() * 7)); }
+    // Kenney Road Block Kit trees and rocks (CC0) mixed in with the procedural ones
+    const NP = window.NCProps;
+    if (NP) {
+      for (let k = 0; k < 150; k++) { const q = rp(FOR, 1.0), nm = pick(['tree_forest_pine', 'tree_pine', 'tree_tall', 'tree_forest_pine']); if (ok(q[0], q[1], 12)) put(chunkOf(q[0], q[1]), tY(q[0], q[1]) - 0.1, (t) => NP.into(t, nm, q[0], 0, q[1], rnd() * 6.28, 0.9 + rnd() * 0.5)); }
+      for (let k = 0; k < 130; k++) { const q = rp(MTN, 1.25), h = tY(q[0], q[1]), nm = pick(['rocks_grey', 'rocks_grey_large', 'rocks_grey']); if (h > 3 && ok(q[0], q[1], 8)) { put(chunkOf(q[0], q[1]), h - 0.25, (t) => NP.into(t, nm, q[0], 0, q[1], rnd() * 6.28, 0.8 + rnd() * 0.9)); col(q[0] - 1.2, q[1] - 1.2, q[0] + 1.2, q[1] + 1.2); } }
+      for (let k = 0; k < 70; k++) { const q = rp(DES, 0.95); if (!ok(q[0], q[1], 8)) continue; const nm = pick(['rocks', 'rocks_large']); put(chunkOf(q[0], q[1]), tY(q[0], q[1]) - 0.2, (t) => NP.into(t, nm, q[0], 0, q[1], rnd() * 6.28, 0.7 + rnd() * 0.8)); col(q[0] - 1.2, q[1] - 1.2, q[0] + 1.2, q[1] + 1.2); }
+      for (let k = 0; k < 160; k++) { const x = -1850 + rnd() * 1900, z = -800 + rnd() * 1600, ki = Math.round((x - X0) / CS) * NZ + Math.round((z - Z0) / CS); if (CAT[ki] === 2 && ok(x, z, 11)) { const nm = pick(['tree', 'tree_forest', 'tree_tall', 'tree']); put(chunkOf(x, z), tY(x, z) - 0.1, (t) => NP.into(t, nm, x, 0, z, rnd() * 6.28, 0.8 + rnd() * 0.5)); } }
+    }
     for (let k = 0; k < 160; k++) { const q = rp(MTN, 1.2), h = tY(q[0], q[1]); if (ok(q[0], q[1], 7)) put(chunkOf(q[0], q[1]), h - 0.3, (t) => t.ell(q[0], 0.5, q[1], 1 + rnd() * 2.5, 0.8 + rnd() * 1.5, 1 + rnd() * 2.2, pick(['#8A8078', '#7A7068', '#9A9088']), 0, 7)); }
     for (let k = 0; k < 520; k++) { const x = -1850 + rnd() * 1900, z = -800 + rnd() * 1600, ki = Math.round((x - X0) / CS) * NZ + Math.round((z - Z0) / CS); if (CAT[ki] === 2 && ok(x, z)) put(chunkOf(x, z), tY(x, z) - 0.1, (t) => roundTree(t, x, z, 5 + rnd() * 5)); }
     for (let k = 0; k < 170; k++) { const q = rp(DES, 0.95); if (!ok(q[0], q[1], 8)) continue; const y = tY(q[0], q[1]) - 0.05, r = rnd(); put(chunkOf(q[0], q[1]), y, (t) => r < 0.45 ? cactus(t, q[0], q[1], 1.6 + rnd() * 1.4) : r < 0.85 ? khejri(t, q[0], q[1], 4 + rnd() * 3) : camel(t, q[0], q[1], 1)); if (r >= 0.45) col(q[0] - 0.5, q[1] - 0.5, q[0] + 0.5, q[1] + 0.5); }

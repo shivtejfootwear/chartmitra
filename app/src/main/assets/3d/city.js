@@ -462,6 +462,7 @@
   function homeRoom(m, type, ox, oz, cols) {
     const rw = W.ROOM.w, rd = W.ROOM.d, rh = W.ROOM.h, hut = type === 'hut', cab = type === 'cabin';
     const wall = hut ? '#D8B47E' : cab ? '#8A5A34' : '#F2E8DA', floor = hut ? '#A9835A' : cab ? '#6A4426' : '#C9B8A0', ceil = hut ? '#8A6A3A' : cab ? '#5A3A1E' : '#FFFFFF', wood = cab ? '#4A2E16' : '#6A4426';
+    if (window.NCProps && !hut && !cab) [[-9.1, -6.1], [9.1, -6.1]].forEach((q, i) => { if (NCProps.into(m, 'pot', ox + q[0], 0, oz + q[1], i * 2.1, 0.7)) cols.push([q[0] - 0.4, q[1] - 0.4, q[0] + 0.4, q[1] + 0.4]); });
     m.plane(ox - rw / 2, oz - rd / 2, ox + rw / 2, oz + rd / 2, 0.01, floor, hut ? 0 : MT.TILE);
     m.box(ox, 0, oz - rd / 2, rw, rh, 0.3, wall); m.box(ox - rw / 2, 0, oz, 0.3, rh, rd, wall); m.box(ox + rw / 2, 0, oz, 0.3, rh, rd, wall);
     m.box(ox - rw / 4 - 0.5, 0, oz + rd / 2, rw / 2 - 1, rh, 0.3, wall); m.box(ox + rw / 4 + 0.5, 0, oz + rd / 2, rw / 2 - 1, rh, 0.3, wall); m.box(ox, 2.5, oz + rd / 2, 2, rh - 2.5, 0.3, wall);
@@ -509,6 +510,7 @@
   }
   function venueRoom(m, type, ox, oz, cols) {
     const rh = W.ROOM.h, X = (x) => ox + x, Z = (z) => oz + z, cc = (x0, z0, x1, z1) => cols.push([x0, z0, x1, z1]), P = (a) => a[Math.floor(Math.random() * a.length)];
+    if (window.NCProps && type !== 'gunshop') [[-9.1, -6.1], [9.1, -6.1], [9.1, 5.4]].forEach((q, i) => { if (NCProps.into(m, 'pot', X(q[0]), 0, Z(q[1]), i * 2.1, 0.72)) cc(q[0] - 0.4, q[1] - 0.4, q[0] + 0.4, q[1] + 0.4); });
     const stool = (x, z, c) => { m.cyl(X(x), 0, Z(z), 0.05, 0.05, 0.75, 6, '#C9CED8', MT.CHROME); m.cyl(X(x), 0.75, Z(z), 0.26, 0.26, 0.08, 10, c); };
     const bottles = (x, z, w, rows, axisX) => { for (let r = 0; r < rows; r++) for (let k = 0; k < w * 3; k++) m.cyl(axisX ? X(x - w / 2 + k / 3) : X(x), 1.3 + r * 0.6, axisX ? Z(z) : Z(z - w / 2 + k / 3), 0.06, 0.05, 0.32, 6, P(['#2AD0FF', '#FFB020', '#7CFF6A', '#FF5FA2', '#C8342A']), 0.45); };
     if (type === 'club') {
