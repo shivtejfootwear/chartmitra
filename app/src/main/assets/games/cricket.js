@@ -2,11 +2,12 @@
 KM.register('cricket', function (api) {
   const U = api.util;
   let W, H, crowd, runs, wkts, balls, target, state, t, dur, tapT, line, onStumps, shot, msg, msgT, wait, swing, bowlT;
-  const TOTAL_BALLS = 12, MAX_W = 3, HIT_T = 0.9;
-  function layout(w, h) { W = w; H = h; crowd = []; for (let i = 0; i < 260; i++) crowd.push([Math.random() * w, h * 0.1 + Math.random() * h * 0.13, ['#FFD23F', '#FF5C8A', '#7FB2FF', '#FFFFFF', '#5CE1C6', '#FF7043'][i % 6]]); }
+  const TOTAL_BALLS = 12, MAX_W = 3, HIT_T = 0.92, Z0 = 0.8, Z1 = 1.02;
+  let fielders = [], early = '';
+  function layout(w, h) { W = w; H = h; fielders = [[0.15, 0.33], [0.85, 0.31], [0.3, 0.27], [0.7, 0.27], [0.08, 0.5], [0.92, 0.48]]; crowd = []; for (let i = 0; i < 260; i++) crowd.push([Math.random() * w, h * 0.1 + Math.random() * h * 0.13, ['#FFD23F', '#FF5C8A', '#7FB2FF', '#FFFFFF', '#5CE1C6', '#FF7043'][i % 6]]); }
   function reset() { runs = 0; wkts = 0; balls = 0; target = U.randi(22, 32); msg = 'Target ' + target; msgT = 1.6; nextBall(1.6); hud(); }
   function hud() { api.hud(runs + '/' + wkts + '  ' + Math.floor(balls / 6) + '.' + (balls % 6) + ' ov'); }
-  function nextBall(delay) { state = 'wait'; wait = delay; t = 0; tapT = null; shot = null; swing = 0; bowlT = 0; dur = U.rand(0.8, 1.15) - Math.min(0.2, balls * 0.012); line = U.rand(-0.35, 0.35); onStumps = Math.random() < 0.55; }
+  function nextBall(delay) { state = 'wait'; wait = delay; t = 0; tapT = null; shot = null; swing = 0; bowlT = 0; dur = U.rand(1.1, 1.4) - Math.min(0.25, balls * 0.02); early = ''; line = U.rand(-0.35, 0.35); onStumps = Math.random() < 0.55; }
   function finishBall(r, out, text) {
     balls++; if (out) wkts++; else runs += r;
     msg = text; msgT = 1.3; state = 'after'; wait = 1.5; hud();
@@ -22,25 +23,29 @@ KM.register('cricket', function (api) {
   }
   return {
     resize: layout,
-    tap() {
+    _dbg() { return { state, t, runs, wkts, balls }; },
+    down(x) {
+      // reacts on finger down (not lift) so the timing feels instant
       if (state !== 'ball' || tapT !== null) return;
-      tapT = t * dur; swing = 1; api.sfx('tap');
-      const d = tapT - HIT_T * dur, a = Math.abs(d);
-      let r = -1; if (a < 0.045) r = 6; else if (a < 0.085) r = 4; else if (a < 0.13) r = 2; else if (a < 0.19) r = 1;
+      tapT = t; swing = 1; api.sfx('tap');
+      const d = t - HIT_T, a = Math.abs(d), side = x != null && x < W / 2 ? -1 : 1;
+      let r = -1; if (a < 0.035) r = 6; else if (a < 0.065) r = 4; else if (a < 0.1) r = 2; else if (a < 0.14) r = 1;
       if (r > 0) {
-        shot = { r, dir: d < 0 ? -1 : 1, t: 0, sx: 0, sy: 0 };
-        const p = pitchPoint(HIT_T); shot.sx = p.x; shot.sy = p.y;
-        if (r >= 4) { api.sfx('coin'); api.vibrate(30); }
+        shot = { r, dir: side * (0.6 + Math.random() * 0.4), t: 0, sx: 0, sy: 0 };
+        const p = pitchPoint(t); shot.sx = p.x; shot.sy = p.y;
+        if (r >= 4) { api.sfx('coin'); api.vibrate(30); } else api.sfx('hit');
+        if (r === 2 && Math.random() < 0.18) { shot.caught = true; setTimeout(() => finishBall(0, true, 'CAUGHT!'), 700); state = 'flight'; return; }
         finishBall(r, false, r === 6 ? 'SIX!' : r === 4 ? 'FOUR!' : r + (r === 1 ? ' RUN' : ' RUNS'));
-      }
+      } else if (a < 0.18) { api.sfx('hit'); shot = { r: 0, dir: side * 0.2, t: 0, sx: pitchPoint(t).x, sy: pitchPoint(t).y, edge: true }; if (Math.random() < 0.5) finishBall(0, true, 'EDGED - OUT!'); else finishBall(0, false, 'EDGE - NO RUN'); }
+      else early = d < 0 ? 'TOO EARLY' : 'TOO LATE';
     },
     update(dt) {
-      msgT -= dt; swing = Math.max(0, swing - dt * 3);
+      msgT -= dt; swing = Math.max(0, swing - dt * 2.2);
       if (state === 'wait' || state === 'after') { wait -= dt; bowlT += dt; if (wait <= 0 && state !== 'end') { if (state === 'after') nextBall(0.9); else state = 'ball'; } return; }
       if (state === 'ball') {
         t += dt / dur;
         if (tapT === null && t > 1.05) { if (onStumps) { api.sfx('hit'); api.vibrate(80); finishBall(0, true, 'BOWLED!'); } else finishBall(0, false, 'DOT BALL'); }
-        else if (tapT !== null && !shot && t > 1.05) { if (onStumps) { api.sfx('hit'); finishBall(0, true, 'BOWLED!'); } else finishBall(0, false, 'MISSED'); }
+        else if (tapT !== null && !shot && t > 1.05) { if (onStumps) { api.sfx('hit'); finishBall(0, true, 'BOWLED!'); } else finishBall(0, false, early || 'MISSED'); }
       }
       if (shot) shot.t += dt;
     },
@@ -65,6 +70,10 @@ KM.register('cricket', function (api) {
       g.fillStyle = '#F2C29B'; g.beginPath(); g.arc(0, -40, 6, 0, 7); g.fill();
       const arm = state === 'ball' ? Math.min(1, t * 4) : 0; g.strokeStyle = '#1E88E5'; g.lineWidth = 5; g.beginPath(); g.moveTo(5, -30); g.lineTo(5 + Math.sin(arm * 3) * 12, -30 - Math.cos(arm * 3) * 14); g.stroke();
       g.restore();
+      // fielders
+      fielders.forEach((f) => { const fx = f[0] * w, fy = f[1] * h; g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(fx, fy + 9, 6, 2, 0, 0, 7); g.fill(); g.fillStyle = '#E53935'; U.rr(g, fx - 4, fy - 6, 8, 14, 3); g.fill(); g.fillStyle = '#F2C29B'; g.beginPath(); g.arc(fx, fy - 9, 3.5, 0, 7); g.fill(); });
+      // hit zone where the bat meets the ball
+      { const z0 = pitchPoint(Z0), z1 = pitchPoint(Z1), zp = pitchPoint(HIT_T); g.strokeStyle = state === 'ball' && t > Z0 && t < Z1 ? 'rgba(255,210,63,.95)' : 'rgba(255,210,63,.45)'; g.lineWidth = 3; g.setLineDash([6, 5]); g.beginPath(); g.ellipse(W / 2 + line * 60 * zp.sc, zp.gy, 34, 12, 0, 0, 7); g.stroke(); g.setLineDash([]); }
       // ball
       if (state === 'ball' && !shot) {
         const p = pitchPoint(Math.min(t, 1.1)), r = 6 * p.sc + 2;
@@ -85,7 +94,7 @@ KM.register('cricket', function (api) {
       const body = g.createLinearGradient(bx - 28, 0, bx + 28, 0); body.addColorStop(0, '#3D8BFF'); body.addColorStop(1, '#1F5FC9');
       U.rr(g, bx - 28, byy - 140, 56, 84, 22); g.fillStyle = body; g.fill();
       g.fillStyle = '#133F8C'; g.beginPath(); g.arc(bx, byy - 156, 23, 0, 7); g.fill(); g.fillStyle = '#0B2A5E'; g.fillRect(bx - 23, byy - 152, 46, 8);
-      g.save(); g.translate(bx - 22, byy - 100); g.rotate(-0.5 + (1 - swing) * 0 - swing * 2.2 + (swing > 0 ? 0 : 0));
+      g.save(); g.translate(bx - 22, byy - 100); const sw = 1 - swing, ang = swing > 0 ? (sw < 0.25 ? -0.5 - sw / 0.25 * 0.9 : -1.4 + (sw - 0.25) / 0.75 * 3.6) : (state === 'ball' ? -0.5 - Math.min(1, t * 2) * 0.5 : -0.5); g.rotate(ang);
       g.fillStyle = '#8D6E3F'; g.fillRect(-3, -6, 6, 26);
       const batG = g.createLinearGradient(-8, 0, 8, 0); batG.addColorStop(0, '#F6E2B8'); batG.addColorStop(1, '#C9A66B'); g.fillStyle = batG; U.rr(g, -8, 18, 16, 80, 6); g.fill();
       g.restore();
@@ -93,16 +102,16 @@ KM.register('cricket', function (api) {
       const barY = h - 26, bw = Math.min(w * 0.8, 320), bx0 = w / 2 - bw / 2;
       g.fillStyle = 'rgba(8,20,12,.8)'; U.rr(g, bx0 - 10, barY - 16, bw + 20, 30, 14); g.fill();
       g.fillStyle = '#1A3D27'; U.rr(g, bx0, barY - 6, bw, 12, 6); g.fill();
-      g.fillStyle = '#FFD23F'; U.rr(g, bx0 + bw * (HIT_T - 0.06), barY - 6, bw * 0.12, 12, 6); g.fill();
-      if (state === 'ball' && !shot) { g.fillStyle = '#fff'; g.shadowColor = '#fff'; g.shadowBlur = 8; g.fillRect(bx0 + bw * Math.min(1, t) - 3, barY - 11, 6, 22); g.shadowBlur = 0; }
+      g.fillStyle = 'rgba(255,210,63,.35)'; U.rr(g, bx0 + bw * (Z0 / 1.1), barY - 6, bw * ((Z1 - Z0) / 1.1), 12, 6); g.fill(); g.fillStyle = '#FFD23F'; U.rr(g, bx0 + bw * ((HIT_T - 0.035) / 1.1), barY - 6, bw * (0.07 / 1.1), 12, 6); g.fill();
+      if (state === 'ball' && !shot) { g.fillStyle = '#fff'; g.shadowColor = '#fff'; g.shadowBlur = 8; g.fillRect(bx0 + bw * Math.min(1, t / 1.1) - 3, barY - 11, 6, 22); g.shadowBlur = 0; }
       // scoreboard
       const need = Math.max(0, target - runs), left = TOTAL_BALLS - balls;
       g.fillStyle = 'rgba(8,20,12,.82)'; U.rr(g, 12, 10, w - 24, 44, 14); g.fill();
       U.text(g, runs + '/' + wkts, 24, 32, 22, '#fff', 'left', 900);
       U.text(g, need > 0 ? 'Need ' + need + ' off ' + left : 'Target done!', w / 2, 32, 15, '#FFD23F', 'center', 800);
       U.text(g, 'Target ' + target, w - 24, 32, 14, '#B9D3C0', 'right', 700);
-      if (msgT > 0) U.text(g, msg, w / 2, h * 0.5, msg.length < 6 ? 52 : 36, msg === 'SIX!' || msg === 'FOUR!' ? '#FFD23F' : msg === 'BOWLED!' ? '#FF6B6B' : '#FFFFFF', 'center', 900, 'rgba(0,0,0,.5)');
-      if (balls === 0 && state !== 'ball' && msgT <= 0) U.text(g, 'Tap when the ball reaches the yellow zone', w / 2, h * 0.58, 15, '#fff', 'center', 800, 'rgba(0,0,0,.5)');
+      if (msgT > 0) U.text(g, msg, w / 2, h * 0.5, msg.length < 6 ? 52 : 32, msg === 'SIX!' || msg === 'FOUR!' ? '#FFD23F' : msg === 'BOWLED!' ? '#FF6B6B' : '#FFFFFF', 'center', 900, 'rgba(0,0,0,.5)');
+      if (balls === 0 && state !== 'ball' && msgT <= 0) U.text(g, 'Tap when the ball enters the yellow ring. Left side = leg shot, right side = off shot', w / 2, h * 0.58, 15, '#fff', 'center', 800, 'rgba(0,0,0,.5)');
     }
   };
 });

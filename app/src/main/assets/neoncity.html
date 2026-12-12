@@ -98,23 +98,39 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #phClose{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);width:70px;height:5px;border-radius:3px;background:rgba(255,255,255,.6);border:0}
 #swFx{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle,transparent 30%,rgba(10,0,30,.7));transition:opacity .3s;z-index:4}
 body.menu .btn,body.menu .dbtn,body.menu #joy,body.menu .mission,body.menu #cross,body.menu #heroSw,body.menu #bPhone,body.menu .hint{display:none!important}
+#ov{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+.mapw{cursor:pointer}
+#hpNum{position:fixed;left:calc(max(14px,env(safe-area-inset-left)) + 132px);top:139px;font-size:12px;font-weight:900;color:#fff;text-shadow:0 1px 0 #000}
+#hpNum::before{content:"\2665 ";color:#FF4A6A}
+#wx{font-size:12px;font-weight:900;color:#fff;letter-spacing:.5px;text-shadow:0 1px 0 #000;margin-top:-2px}
+#search{position:fixed;left:50%;top:84px;transform:translateX(-50%);padding:4px 12px;border-radius:10px;font-size:11px;font-weight:900;letter-spacing:1px;color:#fff;background:rgba(220,40,60,.75);display:none;pointer-events:none}
+#wpDist{position:fixed;left:max(14px,env(safe-area-inset-left));top:214px;font-size:11px;font-weight:900;color:#E0B0FF;text-shadow:0 1px 0 #000;display:none;pointer-events:none}
+#bigMapW{position:fixed;inset:0;z-index:30;background:#0A0618}
+#bmc{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#bigMapW .bmb{position:absolute;right:max(16px,env(safe-area-inset-right));width:52px;height:52px;border-radius:14px;border:0;color:#fff;font-size:24px;font-weight:900;background:rgba(30,20,60,.85)}
+#bigMapW .bmt{position:absolute;left:max(16px,env(safe-area-inset-left));top:12px;color:#fff;font-weight:900;font-size:16px;text-shadow:0 2px 0 #000}
+#bCam{left:calc(max(26px,env(safe-area-inset-left)) + 212px)!important;bottom:54px!important}
+body.driving #heroSw,body.driving #bPhone{display:none!important}
 [hidden]{display:none!important}
 </style></head>
 <body>
 <canvas id="c"></canvas>
 <div id="stage"></div>
+<canvas id="ov"></canvas>
+<div id="bigMapW" hidden><canvas id="bmc"></canvas><div class="bmt">NEON CITY MAP · tap to set a waypoint</div><button class="bmb" id="bmClose" style="top:12px" aria-label="Close map">✕</button><button class="bmb" id="bmIn" style="top:76px" aria-label="Zoom in">+</button><button class="bmb" id="bmOut" style="top:140px" aria-label="Zoom out">−</button><button class="bmb" id="bmClear" style="top:204px;font-size:11px" aria-label="Clear waypoint">CLEAR</button></div>
 <div class="mapw"><canvas id="mm" width="120" height="120"></canvas></div>
-<div class="hpw glass"><b id="hp"></b></div>
+<div class="hpw glass"><b id="hp"></b></div><div id="hpNum">100</div><div id="search">SEARCHING</div><div id="wpDist"></div>
 <div id="hurt"></div>
 <button id="back" class="glass" aria-label="Back to Khel Mela"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M15 18l-6-6 6-6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <div class="mission glass"><small>MISSION</small><b id="mText"></b></div>
 <div class="tr fadeHud" id="trHud">
-  <div class="weap glass">
+  <div class="weap glass wcard">
     <svg class="gicon" data-g="pistol" width="50" height="30" viewBox="0 0 54 34" aria-hidden="true"><path d="M2 6h40l4 4h6v6H34l-4 4h-6l-2 12H10l3-14H2z" fill="#1A1A22" stroke="#fff" stroke-width="2"/></svg>
     <svg class="gicon" data-g="rifle" width="70" height="30" viewBox="0 0 80 34" aria-hidden="true" style="display:none"><path d="M2 12h14l4-4h40v4h16v6H60l-6 4h-6l-2 10h-8l2-10H24l-6 8H6l4-10H2z" fill="#1A1A22" stroke="#fff" stroke-width="2"/></svg>
     <svg class="gicon" data-g="sniper" width="78" height="30" viewBox="0 0 90 34" aria-hidden="true" style="display:none"><path d="M2 16h20l4-4h50v4h12v4H58l-6 4h-6l-2 8h-8l2-8H26l-6 6H8l4-8H2z" fill="#1A1A22" stroke="#fff" stroke-width="2"/><rect x="34" y="4" width="22" height="6" rx="3" fill="#1A1A22" stroke="#fff" stroke-width="2"/></svg>
     <div><div id="ammo">12 / ∞</div><div id="wName" style="font-size:10px;font-weight:800;opacity:.75;letter-spacing:1px">PISTOL</div></div></div>
   <div id="clock">11:00</div>
+  <div id="wx">SUNNY</div>
   <div id="money">$0</div>
   <div id="stars"></div>
 </div>

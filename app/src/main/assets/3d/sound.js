@@ -13,7 +13,7 @@
     noiseBuf = noise(3);
     S.waves = loopNoise('lowpass', 420, 0.5); S.foam = loopNoise('highpass', 2400, 0.5);
     S.city = loopNoise('bandpass', 260, 0.6); S.wind = loopNoise('bandpass', 700, 0.4);
-    S.water = loopNoise('lowpass', 900, 0.8);
+    S.water = loopNoise('lowpass', 900, 0.8); S.rainL = loopNoise('highpass', 1400, 0.4);
     // engine: two detuned saws + square sub through a lowpass
     const ef = ac.createBiquadFilter(); ef.type = 'lowpass'; ef.frequency.value = 600; ef.Q.value = 3; const eg = ac.createGain(); eg.gain.value = 0; ef.connect(eg); eg.connect(master);
     S.eng = [['sawtooth', 1], ['sawtooth', 1.01], ['square', 0.5]].map((o) => { const os = ac.createOscillator(); os.type = o[0]; os.frequency.value = 50; os.connect(ef); os.start(); return { os, k: o[1] }; });
@@ -51,6 +51,8 @@
     bp.type = 'bandpass'; bp.frequency.value = fem ? 1100 : 750; bp.Q.value = 2.2; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.22 * fall, t + 0.03); g.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
     os.connect(bp); bp.connect(g); g.connect(master); os.start(t); os.stop(t + 0.45);
   };
+  S.explode = function (dist) { if (!S.ready) return; const f = 1 / (1 + (dist || 0) / 30); burst(1.6, 'lowpass', 900, 0.6, 1.0 * f, 0.004, 0.6); thump(55, 0.9, 1.0 * f); burst(0.6, 'bandpass', 2400, 0.7, 0.4 * f, 0.002); };
+  S.thunder = function () { if (!S.ready) return; burst(2.8, 'lowpass', 320, 0.5, 0.9, 0.08, 0.5); thump(40, 2.2, 0.6); };
   S.hit = function () { if (S.ready) burst(0.08, 'highpass', 3000, 1, 0.25, 0.002); };
   // called every frame with the world state around the listener
   S.update = function (st) {
@@ -60,6 +62,7 @@
     S.waves.f.frequency.setTargetAtTime(300 + swell * 380, t, k);
     S.city.g.gain.setTargetAtTime(st.land ? 0.07 * (1 - sea * 0.7) : 0.01, t, 0.5);
     S.wind.g.gain.setTargetAtTime(0.02 + (st.veh ? Math.min(0.12, Math.abs(st.speed) / 250) : 0), t, 0.3);
+    S.rainL.g.gain.setTargetAtTime((st.rain || 0) * 0.22, t, 0.5);
     S.water.g.gain.setTargetAtTime(st.veh === 'boat' ? 0.1 + Math.abs(st.speed) / 80 : st.swim ? 0.12 : 0, t, 0.2);
     const sp = Math.abs(st.speed || 0), base = st.veh === 'bike' ? 70 : st.veh === 'boat' ? 38 : 45, gear = st.veh === 'boat' ? sp / 22 : (sp % 9) / 9;
     const f = base + sp * (st.veh === 'bike' ? 3.2 : 2.2) + gear * 25 + (st.gas ? 12 : 0);

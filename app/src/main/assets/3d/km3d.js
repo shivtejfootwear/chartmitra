@@ -81,7 +81,7 @@
   const FS = `#version 300 es
   precision highp float; precision highp sampler2DShadow;
   in vec3 vN; in vec3 vC; in vec3 vW; in float vM; in vec4 vL; in vec3 vO; out vec4 o;
-  uniform vec3 skyCol, gndCol, fogCol, camPos; uniform float fogD, time, useShadow, night; uniform sampler2DShadow sm; uniform float smTexel;
+  uniform vec3 skyCol, gndCol, fogCol, camPos; uniform float fogD, time, useShadow, night, wet; uniform sampler2DShadow sm; uniform float smTexel;
   ${SKYFN}
   float shadow(){ if(useShadow<.5) return 1.; vec3 q=vL.xyz/vL.w*.5+.5; if(q.x<0.||q.y<0.||q.x>1.||q.y>1.||q.z>1.) return 1.;
     float s=0.; float b=.0012; for(int i=-1;i<=1;i++) for(int j=-1;j<=1;j++) s+=texture(sm,vec3(q.xy+vec2(i,j)*smTexel,q.z-b)); return s/9.; }
@@ -91,7 +91,7 @@
     int mt=int(vM+.5);
     if(vM>0.005 && vM<1.5){ emi=vM; mt=0; }
     if(mt==4){ // asphalt
-      float g=fbm(vW.xz*1.7)*.5+h(floor(vW.xz*22.))*.25; base*=.78+g*.45; float pd=smoothstep(.56,.66,fbm(vW.xz*.09+3.1)); base*=1.-smoothstep(.55,.7,fbm(vW.xz*.12))*.25; base*=1.-pd*.35; spec=.35+pd*1.2; gloss=40.+pd*120.; refl=.18+pd*.55;
+      float g=fbm(vW.xz*1.7)*.5+h(floor(vW.xz*22.))*.25; base*=.78+g*.45; float pd=max(smoothstep(.56,.66,fbm(vW.xz*.09+3.1)),wet*(.35+.65*smoothstep(.4,.6,fbm(vW.xz*.11+7.)))); base*=1.-smoothstep(.55,.7,fbm(vW.xz*.12))*.25; base*=1.-pd*.35; spec=.35+pd*1.2; gloss=40.+pd*120.; refl=.18+pd*.55;
     } else if(mt==5){ // sidewalk tiles
       vec2 t=fract(vW.xz/1.2); float l=step(.04,t.x)*step(.04,t.y); base*=mix(.72,1.,l)*(.92+.12*h(floor(vW.xz/1.2))); spec=.15; gloss=20.;
     } else if(mt==6){ base*=.88+.24*fbm(vW.xz*3.); }
@@ -256,7 +256,7 @@
     gl.uniformMatrix4fv(mp.u.lvp, false, lvp || IDENT); gl.uniform1f(mp.u.useShadow, lvp ? 1 : 0);
     if (this.sm) { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.sm.t); gl.uniform1i(mp.u.sm, 2); gl.uniform1f(mp.u.smTexel, 1 / this.sm.size); gl.activeTexture(gl.TEXTURE0); }
     ['sunDir', 'sunCol', 'skyCol', 'gndCol', 'fogCol', 'horizon', 'top', 'mid', 'low'].forEach((k) => { if (mp.u[k]) gl.uniform3fv(mp.u[k], e[k]); });
-    gl.uniform3fv(mp.u.camPos, cam.eye); gl.uniform1f(mp.u.fogD, e.fogD); if (mp.u.night) gl.uniform1f(mp.u.night, e.night == null ? 0.5 : e.night); gl.uniform1f(mp.u.time, time || 0);
+    gl.uniform3fv(mp.u.camPos, cam.eye); gl.uniform1f(mp.u.fogD, e.fogD); if (mp.u.night) gl.uniform1f(mp.u.night, e.night == null ? 0.5 : e.night); if (mp.u.wet) gl.uniform1f(mp.u.wet, e.wet || 0); gl.uniform1f(mp.u.time, time || 0);
     this.meshes.forEach((m) => { if (!visible(m)) return; gl.bindVertexArray(m.vao); gl.drawArrays(gl.TRIANGLES, 0, m.n); });
     if (dyn) dyn.forEach((d) => { gl.uniformMatrix4fv(mp.u.model, false, d.M); gl.bindVertexArray(d.m.vao); gl.drawArrays(gl.TRIANGLES, 0, d.m.n); });
     gl.uniformMatrix4fv(mp.u.model, false, IDENT); gl.bindVertexArray(null); gl.disable(gl.DEPTH_TEST);

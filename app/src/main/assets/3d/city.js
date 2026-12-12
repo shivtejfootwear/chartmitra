@@ -15,11 +15,12 @@
     if (x > 140 && x < 260 && Math.abs(z) < 7) return true;
     return false;
   };
-  W.colliders = []; W.blocks = [];
+  W.colliders = []; W.blocks = []; W.bldgs = [];
   W.blocked = function (x, z, r) { for (const c of W.colliders) if (x > c[0] - r && x < c[2] + r && z > c[1] - r && z < c[3] + r) return true; return false; };
-  W.rayWall = function (ox, oz, dx, dz, max) {
+  W.rayWall = function (ox, oz, dx, dz, max, skip) {
     let best = max;
     for (const c of W.colliders) {
+      if (c === skip) continue;
       let t0 = 0, t1 = best;
       for (const [o, d, lo, hi] of [[ox, dx, c[0], c[2]], [oz, dz, c[1], c[3]]]) {
         if (Math.abs(d) < 1e-6) { if (o < lo || o > hi) { t0 = 1; t1 = 0; } continue; }
@@ -40,6 +41,13 @@
   }
   function neonSign(m, x, y, z, w, neon) { m.box(x, y, z, w + 0.4, 2.2, 0.3, '#1A1030'); m.box(x, y + 0.3, z, w, 0.22, 0.36, neon, 1.0); m.box(x, y + 0.9, z, w * 0.8, 0.22, 0.36, neon, 1.0); m.box(x, y + 1.5, z, w * 0.6, 0.22, 0.36, pick(NEON), 1.0); }
 
+  // every building can be entered from its front door and its roof reached by the stairs
+  function record(m, type, cx, cz, w, d, h, tops) {
+    const col = [cx - w / 2, cz - d / 2, cx + w / 2, cz + d / 2], ax = cx - w / 2 + 1.7, az = cz + d / 2 - 1.7;
+    m.box(ax, h, az, 2.4, 2.7, 2.4, '#E8E4F0', MT.FACADE); m.box(ax, h, az + 1.21, 1.1, 2.1, 0.06, '#3A2A4A'); m.box(ax, h + 2.2, az + 1.24, 0.5, 0.18, 0.04, '#7CFF9A', 1.0);
+    m.box(cx, h, cz + d / 2 - 0.25, w - 0.2, 0.9, 0.2, '#F2F0F6'); m.box(cx, h, cz - d / 2 + 0.25, w - 0.2, 0.9, 0.2, '#F2F0F6'); m.box(cx - w / 2 + 0.25, h, cz, 0.2, 0.9, d - 0.2, '#F2F0F6'); m.box(cx + w / 2 - 0.25, h, cz, 0.2, 0.9, d - 0.2, '#F2F0F6');
+    W.bldgs.push({ type, cx, cz, w, d, h, col, door: [cx, cz + d / 2 + 0.9], stairs: [ax, az + 2.0], tops: [[ax - 1.2, az - 1.2, ax + 1.2, az + 1.2, h + 2.7]].concat(tops || []) });
+  }
   function hotel(m, cx, cz, w, d, h) {
     const col = pick(PASTEL), neon = pick(NEON), trim = '#FFFFFF';
     m.box(cx, 0, cz, w, h, d, col, MT.FACADE);
@@ -55,7 +63,7 @@
     m.box(cx, 0, cz + d / 2 + 0.05, 3, 2.4, 0.1, '#20182E', 0.02);
     neonSign(m, cx, h + 3.9, cz + d * 0.1, Math.min(8, w * 0.6), neon);
     rooftop(m, cx, cz - d * 0.15, w, d * 0.6, h + 2.2);
-    W.colliders.push([cx - w / 2, cz - d / 2, cx + w / 2, cz + d / 2]);
+    W.colliders.push([cx - w / 2, cz - d / 2, cx + w / 2, cz + d / 2]); record(m, 'hotel', cx, cz, w, d, h, [[cx - w * 0.35, cz - d * 0.35, cx + w * 0.35, cz + d * 0.35, h + 2.2], [cx - w * 0.225, cz - d * 0.225, cx + w * 0.225, cz + d * 0.225, h + 3.8]]); W.bldgs[W.bldgs.length - 1].col = W.colliders[W.colliders.length - 1];
   }
   function tower(m, cx, cz, w, d, h) {
     const tint = pick(['#7FA8FF', '#9FE0FF', '#C9A8FF', '#7FFFD8']);
@@ -64,7 +72,8 @@
     for (let z = -d / 2 + 0.2; z <= d / 2 - 0.1; z += 2.2) { m.box(cx + w / 2 - 0.15, 4, cz + z, 0.16, h - 4, 0.16, '#DDE2F0'); m.box(cx - w / 2 + 0.15, 4, cz + z, 0.16, h - 4, 0.16, '#DDE2F0'); }
     for (let y = 8; y < h; y += 4) m.box(cx, y, cz, w + 0.05, 0.12, d + 0.05, '#DDE2F0');
     const neon = pick(NEON); m.box(cx, h, cz, w + 0.2, 0.3, d + 0.2, neon, 1.0); m.box(cx, h + 0.3, cz, w * 0.6, 3, d * 0.6, '#C9CCD8'); m.cyl(cx, h + 3.3, cz, 0.12, 0.05, 9, 5, '#AAA'); m.ball(cx, h + 12.4, cz, 0.2, '#FF3B3B', 1.0);
-    W.colliders.push([cx - w / 2, cz - d / 2, cx + w / 2, cz + d / 2]);
+    m.box(cx, 0, cz + d / 2 + 0.05, 3.2, 2.6, 0.1, '#1A1636', MT.GLASS); m.box(cx, 2.7, cz + d / 2 + 0.5, 4.2, 0.15, 1.0, '#DDE2F0');
+    W.colliders.push([cx - w / 2, cz - d / 2, cx + w / 2, cz + d / 2]); record(m, 'office', cx, cz, w, d, h + 0.3, [[cx - w * 0.3, cz - d * 0.3, cx + w * 0.3, cz + d * 0.3, h + 3.3]]); W.bldgs[W.bldgs.length - 1].col = W.colliders[W.colliders.length - 1];
   }
   function shops(m, cx, cz, w, d) {
     const h = 6.5 + rnd() * 3, col = pick(PASTEL); m.box(cx, 0, cz, w, h, d, col, MT.FACADE); m.box(cx, h, cz, w + 0.3, 0.5, d + 0.3, '#FFFFFF');
@@ -73,7 +82,7 @@
       m.box(x, 0, cz + d / 2 + 0.02, w / n - 1.4, 2.6, 0.06, '#1A1636', MT.GLASS); m.box(x, 2.8, cz + d / 2 + 0.9, w / n - 0.8, 0.12, 1.8, pick(['#FF5C8A', '#FFFFFF', '#4FC3F7', '#FFD24A', '#7CFF9A']), 0, [0.25, 0, 0]);
       m.box(x, 3.6, cz + d / 2 + 0.12, w / n - 2, 0.6, 0.12, neon, 1.0); }
     rooftop(m, cx, cz, w, d, h + 0.5);
-    W.colliders.push([cx - w / 2, cz - d / 2, cx + w / 2, cz + d / 2]);
+    W.colliders.push([cx - w / 2, cz - d / 2, cx + w / 2, cz + d / 2]); record(m, 'shop', cx, cz, w, d, h + 0.5); W.bldgs[W.bldgs.length - 1].col = W.colliders[W.colliders.length - 1];
   }
   function palm(m, x, z, h, lean, dir) {
     let px = x, py = 0, pz = z; const segs = 8, sh = h / segs, cd = Math.cos(dir), sd = Math.sin(dir);
@@ -100,7 +109,7 @@
   function bench(m, x, z, ry) { m.box(x, 0.4, z, 1.8, 0.08, 0.5, '#B07A4A', 0, [0, ry, 0]); m.box(x, 0.18, z, 0.1, 0.22, 0.45, '#333', 0, [0, ry, 0]); m.box(x + Math.sin(ry) * -0.22, 0.5, z + Math.cos(ry) * -0.22, 1.8, 0.4, 0.06, '#B07A4A', 0, [0, ry, 0]); }
 
   W.build = function (R) {
-    seed = 11; W.colliders = []; W.blocks = [];
+    seed = 11; W.colliders = []; W.blocks = []; W.bldgs = [];
     const g = new K.Mesh(); g.noShadow = true;
     g.plane(-340, -340, 120, 340, -0.03, '#A69088', MT.TILE);
     g.plane(118, -340, 152, 340, -0.02, '#F2CFA2', MT.SAND);
@@ -228,8 +237,12 @@
   };
   W.gunMeshes = function (R) {
     const pistol = new K.Mesh(); pistol.box(0, 0, 0.06, 0.05, 0.08, 0.26, '#1A1A22', MT.PAINT); pistol.box(0, -0.12, -0.02, 0.045, 0.13, 0.07, '#2A2018');
-    const rifle = new K.Mesh(); rifle.box(0, 0, 0.1, 0.06, 0.1, 0.62, '#1E1E26', MT.PAINT); rifle.box(0, 0.01, 0.48, 0.03, 0.03, 0.3, '#111'); rifle.box(0, -0.12, 0.08, 0.05, 0.16, 0.08, '#2A2A30'); rifle.box(0, -0.13, 0.22, 0.05, 0.14, 0.07, '#3A3A40'); rifle.box(0, -0.02, -0.26, 0.06, 0.12, 0.26, '#5A3A20'); rifle.box(0, 0.08, 0.12, 0.04, 0.04, 0.12, '#111');
-    const sniper = new K.Mesh(); sniper.box(0, 0, 0.15, 0.055, 0.09, 0.8, '#2A2A22', MT.PAINT); sniper.box(0, 0.01, 0.7, 0.025, 0.025, 0.5, '#111'); sniper.cyl(0, 0.08, -0.05, 0.035, 0.035, 0.34, 10, '#111', 0, [Math.PI / 2, 0, 0]); sniper.box(0, -0.1, 0.0, 0.05, 0.15, 0.08, '#3A2A1A'); sniper.box(0, -0.03, -0.32, 0.06, 0.13, 0.3, '#5A3A20');
+    const rifle = new K.Mesh(); // a full-size rifle: stock, receiver, handguard, magazine, sight
+    rifle.box(0, -0.02, -0.26, 0.045, 0.1, 0.24, '#2A2A30'); rifle.box(0, 0, 0.0, 0.055, 0.1, 0.34, '#1E1E26', MT.PAINT); rifle.box(0, 0.005, 0.3, 0.06, 0.075, 0.28, '#2E2E36'); rifle.box(0, 0.012, 0.56, 0.025, 0.025, 0.26, '#111');
+    rifle.box(0, -0.13, 0.08, 0.05, 0.17, 0.07, '#3A3A40', 0, [0.25, 0, 0]); rifle.box(0, -0.1, -0.08, 0.04, 0.12, 0.05, '#2A2018', 0, [-0.3, 0, 0]); rifle.box(0, 0.075, 0.02, 0.03, 0.04, 0.12, '#111'); rifle.box(0, 0.065, 0.36, 0.02, 0.03, 0.02, '#111');
+    const sniper = new K.Mesh();
+    sniper.box(0, -0.02, -0.3, 0.05, 0.11, 0.28, '#3A2E22'); sniper.box(0, 0, 0.02, 0.055, 0.09, 0.4, '#2A2A22', MT.PAINT); sniper.box(0, 0.01, 0.48, 0.028, 0.028, 0.6, '#111'); sniper.cyl(0, 0.09, -0.08, 0.035, 0.035, 0.36, 12, '#111', 0, [Math.PI / 2, 0, 0]);
+    sniper.box(0, -0.1, -0.06, 0.04, 0.12, 0.05, '#2A2018', 0, [-0.3, 0, 0]); sniper.box(0, -0.09, 0.12, 0.04, 0.1, 0.06, '#222'); sniper.box(-0.03, -0.1, 0.62, 0.01, 0.16, 0.01, '#222', 0, [0.4, 0, 0.3]); sniper.box(0.03, -0.1, 0.62, 0.01, 0.16, 0.01, '#222', 0, [0.4, 0, -0.3]);
     return { pistol: R.add(pistol, null, true), rifle: R.add(rifle, null, true), sniper: R.add(sniper, null, true) };
   };
   // ---------- sculpted head: one smooth surface with brow, eye sockets, cheekbones, nose, lips and chin ----------
@@ -332,6 +345,37 @@
     woman: [[-0.14, 0.13, 0.08, 0.1, 0], [-0.06, 0.175, 0.095, 0.13, -0.008], [0.04, 0.158, 0.09, 0.105, 0], [0.13, 0.124, 0.085, 0.085, 0.004], [0.22, 0.13, 0.09, 0.085, 0.006], [0.31, 0.15, 0.1, 0.086, 0.008], [0.4, 0.162, 0.088, 0.085, 0.004], [0.46, 0.158, 0.07, 0.078, -0.005], [0.51, 0.1, 0.058, 0.068, -0.01], [0.55, 0.052, 0.045, 0.048, -0.008]],
     curvy: [[-0.14, 0.14, 0.085, 0.11, 0], [-0.06, 0.19, 0.105, 0.145, -0.01], [0.04, 0.172, 0.1, 0.115, 0], [0.13, 0.135, 0.095, 0.09, 0.004], [0.22, 0.14, 0.1, 0.088, 0.006], [0.31, 0.162, 0.11, 0.09, 0.008], [0.4, 0.17, 0.092, 0.088, 0.004], [0.46, 0.164, 0.072, 0.08, -0.005], [0.51, 0.104, 0.06, 0.07, -0.01], [0.55, 0.054, 0.046, 0.05, -0.008]]
   };
+  // ---------- interiors: a lobby, a shop and an office, built far from the city ----------
+  W.INT = { hotel: [4000, 0], shop: [4100, 0], office: [4200, 0] }; W.ROOM = { w: 20, d: 14, h: 4.6 };
+  W.buildInteriors = function (R) {
+    const out = {};
+    Object.keys(W.INT).forEach((type) => {
+      const m = new K.Mesh(), ox = W.INT[type][0], oz = W.INT[type][1], rw = W.ROOM.w, rd = W.ROOM.d, rh = W.ROOM.h, cols = [];
+      const wall = type === 'hotel' ? '#F4E6D8' : type === 'shop' ? '#F2F2F6' : '#E6ECF4', floor = type === 'hotel' ? '#C9A88A' : type === 'shop' ? '#D8D8DE' : '#9AA6B8';
+      m.plane(ox - rw / 2, oz - rd / 2, ox + rw / 2, oz + rd / 2, 0.01, floor, MT.TILE);
+      m.box(ox, 0, oz - rd / 2, rw, rh, 0.3, wall); m.box(ox - rw / 2, 0, oz, 0.3, rh, rd, wall); m.box(ox + rw / 2, 0, oz, 0.3, rh, rd, wall);
+      m.box(ox - rw / 4 - 1, 0, oz + rd / 2, rw / 2 - 2, rh, 0.3, wall); m.box(ox + rw / 4 + 1, 0, oz + rd / 2, rw / 2 - 2, rh, 0.3, wall); m.box(ox, 2.6, oz + rd / 2, 4, rh - 2.6, 0.3, wall);
+      m.box(ox, 0, oz + rd / 2 + 0.05, 3.6, 2.6, 0.08, '#2A3A5A', MT.GLASS); m.box(ox, 2.75, oz + rd / 2 - 0.2, 1.6, 0.3, 0.06, '#7CFF9A', 1.0);
+      m.box(ox, rh, oz, rw + 0.6, 0.25, rd + 0.6, '#FFFFFF');
+      for (let x = -6; x <= 6; x += 6) for (let z = -4; z <= 4; z += 4) m.box(ox + x, rh - 0.06, oz + z, 1.6, 0.05, 0.9, '#FFF6E0', 1.0);
+      m.box(ox - rw / 2 + 0.2, 0.01, oz, 0.08, 0.5, rd, type === 'hotel' ? '#B8865A' : '#C9CED8');
+      // elevator to the roof
+      m.box(ox + rw / 2 - 3, 0, oz - rd / 2 + 0.2, 2.4, 3, 0.15, '#C9CED8', MT.CHROME); m.box(ox + rw / 2 - 3, 0, oz - rd / 2 + 0.3, 0.05, 2.9, 0.04, '#55606E'); m.box(ox + rw / 2 - 3, 3.2, oz - rd / 2 + 0.3, 1.2, 0.35, 0.05, '#7CFF9A', 1.0);
+      if (type === 'hotel') {
+        m.box(ox - 4, 0, oz - 3, 5, 1.1, 1.2, '#8A5A3A'); m.box(ox - 4, 1.1, oz - 3, 5.2, 0.08, 1.4, '#F2EEE6');
+        [[3, 1], [3, 3.5], [-6, 2.5]].forEach((q) => { m.box(ox + q[0], 0, oz + q[1], 2.6, 0.45, 1, '#3A6AA8'); m.box(ox + q[0], 0.45, oz + q[1] - 0.4, 2.6, 0.5, 0.2, '#3A6AA8'); cols.push([q[0] - 1.3, q[1] - 0.5, q[0] + 1.3, q[1] + 0.5]); });
+        [[-8.5, -5.5], [8.5, 5], [-8.5, 5]].forEach((q) => { m.cyl(ox + q[0], 0, oz + q[1], 0.35, 0.3, 0.6, 10, '#C9A050'); bush(m, ox + q[0], oz + q[1], 0.8); });
+        m.box(ox, 3.3, oz - rd / 2 + 0.2, 6, 0.6, 0.08, '#FF4FD8', 1.0); cols.push([-6.5, -3.6, -1.5, -2.4]);
+      } else if (type === 'shop') {
+        for (let r = -4; r <= 4; r += 4) { m.box(ox + r, 0, oz - 1, 1, 1.8, 6, '#E8E4F0'); for (let k = 0; k < 3; k++) for (let j = -2; j <= 2; j++) m.box(ox + r, 0.35 + k * 0.55, oz - 1 + j * 1.15, 1.1, 0.3, 0.9, ['#FF5C8A', '#4FC3F7', '#FFD24A', '#7CFF9A', '#B388FF'][(k + j + 9) % 5]); cols.push([r - 0.6, -4, r + 0.6, 2]); }
+        m.box(ox + 6.5, 0, oz + 4, 3, 1.1, 1, '#2A2A35'); m.box(ox + 6.5, 1.1, oz + 4, 0.5, 0.35, 0.4, '#111'); cols.push([5, 3.5, 8, 4.5]);
+      } else {
+        for (let x = -6; x <= 6; x += 4) for (let z = -3; z <= 2; z += 5) { m.box(ox + x, 0, oz + z, 2.2, 0.75, 1.1, '#F2F0F6'); m.box(ox + x, 0.75, oz + z - 0.3, 0.7, 0.45, 0.05, '#1A1A22'); m.box(ox + x, 0, oz + z + 0.8, 0.5, 0.5, 0.5, '#2A2A35'); cols.push([x - 1.1, z - 0.6, x + 1.1, z + 0.6]); }
+      }
+      out[type] = { mesh: R.add(m, null, true), cols };
+    });
+    return out;
+  };
   W.humanMeshes = function (R, o) {
     o = o || {}; const f = !!o.female, build = BUILDS[o.build || (f ? 'woman' : 'average')], big = o.build === 'big' ? 1.3 : o.build === 'heavy' ? 1.2 : f ? 0.9 : o.build === 'athletic' ? 1.17 : 1.1, tw = f ? 1 : o.build === 'big' ? 1.1 : 1.06;
     const skin = o.skin || '#C98B62', SKc = K.hex(skin), shirt = K.hex(o.shirt || '#FF4F8B'), pants = K.hex(o.pants || '#3E5F8F'), shoes = K.hex(o.shoes || '#F2F2F2'), hair = o.hair || '#1E120A';
@@ -425,6 +469,7 @@
       if (mode === 'idle') { sh = 0.03; el = -0.12; }
       if (swim) { sh = Math.sin(walk * 1.3 + (side > 0 ? 3.14 : 0)) * 2.6; el = -0.3; }
       if (down) { sh = -0.3 - (1 - fe) * 1.6; el = -0.4 - (1 - fe) * 0.5; sz = side * (0.08 + (1 - fe) * 0.5); } if (ride) { sh = -1.25; el = -0.25; sz = side * 0.22; }
+      if (gun && gun !== 'pistol' && mode !== 'aim' && !swim && !down && !ride) { if (side < 0) { sh = -0.45; el = -1.05; sz = 0.12; } else { sh = -0.75; el = -1.0; sz = -0.42; } }
       if (mode === 'aim') { if (side < 0) { sh = -1.5 - (aimPitch || 0); el = 0; sz = 0.05; } else { sh = gun === 'pistol' ? 0.1 : -1.3 - (aimPitch || 0); el = gun === 'pistol' ? -0.15 : -0.4; sz = gun === 'pistol' ? -0.08 : -0.5; } }
       const u = mul(root, mul(T(side * (cm.shX || 0.3), cm.shX ? 0.46 : 0.53, 0), mul(Rz(sz), Rx(sh)))); list.push({ m: cm.upper, M: u });
       const l = mul(u, mul(T(0, -0.29, 0), Rx(el))); list.push({ m: cm.lower, M: l });
@@ -434,7 +479,7 @@
     if (gun && cm.guns && !swim && !down && !ride) {
       const gm = cm.guns[gun]; if (!gm) return;
       const holdLow = mode !== 'aim' && gun !== 'pistol';
-      list.push({ m: gm, M: holdLow ? mul(root, mul(T(-0.12, 0.25, 0.22), mul(Ry(0.25), Rx(-0.5)))) : mul(hand, mul(T(0, -0.3, 0.03), Rx(Math.PI / 2))) });
+      list.push({ m: gm, M: holdLow ? mul(root, mul(T(-0.06, 0.3, 0.26), mul(Ry(0.45), Rx(-0.12)))) : mul(hand, mul(T(0, -0.3, 0.03), Rx(Math.PI / 2))) });
     }
   };
 })();

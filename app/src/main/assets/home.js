@@ -19,6 +19,14 @@
     $('hGames').innerHTML = top.map((g) => `<button class="hgc${g === sel ? ' on' : ''}" data-id="${g.id}" type="button"><em>${g.top}</em><div class="logo">${window.KM_LOGO(g)}</div><span>${g.name}</span></button>`).join('');
     $('hTitle').textContent = sel.name.toUpperCase();
     $('hTags').innerHTML = (TAGS[sel.id] || []).map((t) => `<span>${t}</span>`).join('');
+    // every game shows its own backdrop; the 3D city and hero belong to Neon City only
+    const BG = { ludo: ['#5B3BEA', '#FF5FA2'], cricket: ['#0E5A2E', '#1D3E7A'], blocks: ['#0FA08A', '#6A3BEA'], metro: ['#FF7043', '#3A1A6A'], arrow: ['#FFB21F', '#E8407E'], penalty: ['#1B6E2A', '#0E2A4A'], stack: ['#2AB8E8', '#3A1A8A'] };
+    const bg = $('hBg'), c3 = $('hc');
+    if (sel.id === 'neon') { bg.hidden = true; c3.style.visibility = 'visible'; }
+    else { const cc = BG[sel.id] || ['#3A1A8A', '#E8407E']; bg.style.background = `linear-gradient(160deg,${cc[0]},${cc[1]})`; const logo = window.KM_LOGO(sel);
+      $('hBgLogo').innerHTML = logo; bg.querySelectorAll('.ghost').forEach((n) => n.remove());
+      [[6, 8, -14], [70, 4, 12], [78, 46, -8], [-4, 52, 16]].forEach((q) => { const d = document.createElement('div'); d.className = 'ghost'; d.style.left = q[0] + '%'; d.style.top = q[1] + '%'; d.style.transform = `rotate(${q[2]}deg)`; d.innerHTML = logo; bg.appendChild(d); });
+      bg.hidden = false; c3.style.visibility = 'hidden'; }
   }
   $('hGames').addEventListener('click', (e) => { const b = e.target.closest('[data-id]'); if (!b) return; sel = byId[b.dataset.id]; KM.sfx('tap'); strip(); });
   function play(g) { if (g.id === 'neon') { location.href = 'neoncity.html'; return; } if (KM.has(g.id)) KM.open(g.id, g); }
