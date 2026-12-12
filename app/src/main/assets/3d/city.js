@@ -6,21 +6,28 @@
   const pick = (a) => a[Math.floor(rnd() * a.length)];
   const W = window.NC = {};
   W.WATER_Y = -1.1;
-  W.XR = [-300, -240, -180, -120, -60, 0, 60]; W.ZR = [-300, -240, -180, -120, -60, 0, 60, 120, 180, 240, 300];
+  W.XR = [-780, -660, -540, -420, -360, -300, -240, -180, -120, -60, 0, 60]; W.ZR = [-420, -300, -240, -180, -120, -60, 0, 60, 120, 180, 300, 420, 540];
+  W.LAND = [[-1230, -930, 150, 930], [250, -160, 420, 160], [140, -7, 260, 7]]; W.AIRPORT = [-1225, -700, -975, 700];
+  W.district = (x, z) => x > 60 ? 'downtown' : x > -380 ? (z < -300 ? 'hills' : z > 180 ? 'docks' : 'downtown') : (z < -240 ? 'hills' : z > 180 ? 'industrial' : 'casa');
   W.OCEAN_X = 105; W.IXR = [300, 370]; W.IZR = [-120, -60, 0, 60, 120];
-  W.groundY = function (x, z) { const B = W.blocks || []; for (let i = 0; i < B.length; i++) { const b = B[i]; if (x > b[0] - 3 && x < b[2] + 3 && z > b[1] - 3 && z < b[3] + 3) return 0.16; } return 0; };
+  W.groundY = function (x, z) { const B = (W._bg && W._bg.get(Math.floor(x / CELL) * 100000 + Math.floor(z / CELL))) || []; for (let i = 0; i < B.length; i++) { const b = B[i]; if (x > b[0] - 3 && x < b[2] + 3 && z > b[1] - 3 && z < b[3] + 3) return 0.16; } return 0; };
   W.isLand = function (x, z) {
-    if (x >= -330 && x <= 150 && z >= -330 && z <= 330) return true;
+    if (x >= -1230 && x <= 150 && z >= -930 && z <= 930) return true;
     if (x >= 250 && x <= 420 && z >= -160 && z <= 160) return true;
     if (x > 140 && x < 260 && Math.abs(z) < 7) return true;
     return false;
   };
   W.colliders = []; W.blocks = []; W.bldgs = [];
-  W.blocked = function (x, z, r) { for (const c of W.colliders) if (x > c[0] - r && x < c[2] + r && z > c[1] - r && z < c[3] + r) return true; return false; };
+  const CELL = 32; W._cg = null; W._bg = null;
+  const cellKeys = (x0, z0, x1, z1) => { const out = []; for (let i = Math.floor(x0 / CELL); i <= Math.floor(x1 / CELL); i++) for (let j = Math.floor(z0 / CELL); j <= Math.floor(z1 / CELL); j++) out.push(i * 100000 + j); return out; };
+  W.index = function () { W._cg = new Map(); W.colliders.forEach((c) => cellKeys(c[0], c[1], c[2], c[3]).forEach((k) => { if (!W._cg.has(k)) W._cg.set(k, []); W._cg.get(k).push(c); })); W._bg = new Map(); W.blocks.forEach((b) => cellKeys(b[0] - 3, b[1] - 3, b[2] + 3, b[3] + 3).forEach((k) => { if (!W._bg.has(k)) W._bg.set(k, []); W._bg.get(k).push(b); })); };
+  W.blocked = function (x, z, r) { const list = W._cg ? W._cg.get(Math.floor(x / CELL) * 100000 + Math.floor(z / CELL)) || [] : W.colliders; for (const c of list) if (x > c[0] - r && x < c[2] + r && z > c[1] - r && z < c[3] + r) return true;
+    if (W._cg && r > 0) { const near = new Set(); cellKeys(x - r, z - r, x + r, z + r).forEach((k) => (W._cg.get(k) || []).forEach((c) => near.add(c))); for (const c of near) if (x > c[0] - r && x < c[2] + r && z > c[1] - r && z < c[3] + r) return true; } return false; };
   W.rayWall = function (ox, oz, dx, dz, max, skip) {
     let best = max;
+    const bx0 = Math.min(ox, ox + dx * max), bx1 = Math.max(ox, ox + dx * max), bz0 = Math.min(oz, oz + dz * max), bz1 = Math.max(oz, oz + dz * max);
     for (const c of W.colliders) {
-      if (c === skip) continue;
+      if (c === skip || c[2] < bx0 || c[0] > bx1 || c[3] < bz0 || c[1] > bz1) continue;
       let t0 = 0, t1 = best;
       for (const [o, d, lo, hi] of [[ox, dx, c[0], c[2]], [oz, dz, c[1], c[3]]]) {
         if (Math.abs(d) < 1e-6) { if (o < lo || o > hi) { t0 = 1; t1 = 0; } continue; }
@@ -61,6 +68,12 @@
     [[0, d / 2 + 0.07, w, 0.14], [0, -d / 2 - 0.07, w, 0.14], [w / 2 + 0.07, 0, 0.14, d], [-w / 2 - 0.07, 0, 0.14, d]].forEach((b) => { m.box(cx + b[0], 3.0, cz + b[1], b[2], 0.25, b[3], neon, 1.0); m.box(cx + b[0], h - 0.35, cz + b[1], b[2], 0.3, b[3], trim); });
     m.box(cx, 2.6, cz + d / 2 + 1.0, w * 0.45, 0.14, 2.0, pick(['#FFFFFF', '#FF8FB0', '#7FE3D8', '#FFE08A']));
     m.box(cx, 0, cz + d / 2 + 0.05, 3, 2.4, 0.1, '#20182E', 0.02);
+    m.box(cx - w * 0.3, 0.3, cz + d / 2 + 0.04, w * 0.3, 2.3, 0.06, '#3A4A6A', MT.GLASS); m.box(cx + w * 0.28, 0.3, cz + d / 2 + 0.04, w * 0.26, 2.3, 0.06, '#3A4A6A', MT.GLASS);
+    [-1.9, 1.9].forEach((o) => m.cyl(cx + o, 0, cz + d / 2 + 1.8, 0.14, 0.14, 2.6, 10, trim)); m.box(cx, 2.6, cz + d / 2 + 1.1, 4.6, 0.25, 2.2, trim); m.box(cx, 2.85, cz + d / 2 + 2.2, 4.2, 0.35, 0.08, neon, 1.0);
+    for (let f = 0; f < 3; f++) { const fx = cx - w * 0.36 + f * w * 0.12; m.box(fx, 3.2, cz + d / 2 + 0.2, 0.35, h - 4.2, 0.4, f === 1 ? neon : trim, f === 1 ? 0.8 : 0); }
+    for (let y = 4.6; y < h - 1; y += 3.2) m.box(cx + w * 0.22, y, cz + d / 2 + 0.12, w * 0.4, 0.12, 0.25, trim);
+    m.cyl(cx - w * 0.25, h, cz - d * 0.3, 1.4, 1.4, 2.4, 10, '#8A8A92'); m.cyl(cx - w * 0.25, h + 2.4, cz - d * 0.3, 1.5, 0.2, 0.8, 10, '#6A6A72');
+    [[-w / 2 + 1.2, d / 2 + 1.6], [w / 2 - 1.2, d / 2 + 1.6]].forEach((q) => { m.box(cx + q[0], 0.16, cz + q[1], 1.2, 0.6, 1.2, '#E8E4F0'); bush(m, cx + q[0], cz + q[1], 0.8); });
     neonSign(m, cx, h + 3.9, cz + d * 0.1, Math.min(8, w * 0.6), neon);
     rooftop(m, cx, cz - d * 0.15, w, d * 0.6, h + 2.2);
     W.colliders.push([cx - w / 2, cz - d / 2, cx + w / 2, cz + d / 2]); record(m, 'hotel', cx, cz, w, d, h, [[cx - w * 0.35, cz - d * 0.35, cx + w * 0.35, cz + d * 0.35, h + 2.2], [cx - w * 0.225, cz - d * 0.225, cx + w * 0.225, cz + d * 0.225, h + 3.8]]); W.bldgs[W.bldgs.length - 1].col = W.colliders[W.colliders.length - 1];
@@ -105,23 +118,111 @@
   }
   function bush(m, x, z, s) { for (let k = 0; k < 5; k++) m.ell(x + (rnd() - 0.5) * s, 0.25 * s + rnd() * 0.3 * s, z + (rnd() - 0.5) * s, 0.55 * s, 0.45 * s, 0.55 * s, rnd() < 0.5 ? '#3E8A45' : '#357A3C', MT.LEAF, 5); }
   function lamp(m, x, z, ry) { m.cyl(x, 0.18, z, 0.1, 0.07, 5.6, 8, '#2A2A35'); const dx = Math.sin(ry), dz = Math.cos(ry); m.box(x + dx * 0.8, 5.7, z + dz * 0.8, 0.12, 0.1, 1.8, '#2A2A35', 0, [0, ry, 0]); m.box(x + dx * 1.6, 5.55, z + dz * 1.6, 0.36, 0.14, 0.6, '#FFE7B0', 1.0, [0, ry, 0]); }
-  function trafficLight(m, x, z, ry) { m.cyl(x, 0.18, z, 0.09, 0.09, 4.4, 8, '#22222C'); m.box(x, 3.4, z, 0.4, 1.1, 0.35, '#1A1A22', 0, [0, ry, 0]); const on = rnd() < 0.5, ox = Math.sin(ry) * 0.19, oz = Math.cos(ry) * 0.19; m.ball(x + ox, 4.2, z + oz, 0.11, on ? '#FF3B3B' : '#5A1A1A', on ? 1 : 0); m.ball(x + ox, 3.65, z + oz, 0.11, on ? '#1A5A2A' : '#3BFF7A', on ? 0 : 1); }
+  function trafficLight(m, x, z, ry) { m.cyl(x, 0.18, z, 0.09, 0.09, 4.4, 8, '#22222C'); m.box(x, 3.4, z, 0.4, 1.1, 0.35, '#1A1A22', 0, [0, ry, 0]); const ox = Math.sin(ry) * 0.19, oz = Math.cos(ry) * 0.19; m.ball(x + ox, 4.2, z + oz, 0.11, '#4A1414'); m.ball(x + ox, 3.92, z + oz, 0.11, '#4A3A10'); m.ball(x + ox, 3.65, z + oz, 0.11, '#103A1A'); W.signals.push([x, z, ry]); }
   function bench(m, x, z, ry) { m.box(x, 0.4, z, 1.8, 0.08, 0.5, '#B07A4A', 0, [0, ry, 0]); m.box(x, 0.18, z, 0.1, 0.22, 0.45, '#333', 0, [0, ry, 0]); m.box(x + Math.sin(ry) * -0.22, 0.5, z + Math.cos(ry) * -0.22, 1.8, 0.4, 0.06, '#B07A4A', 0, [0, ry, 0]); }
 
+  // ---------- outer districts: houses, villas, docks, industry, forest, airport ----------
+  function gable(m, cx, H, cz, w, d, col, a, mat, over, gcol) { over = over == null ? 0.6 : over; const run = d / 2 + over, L = run / Math.cos(a), rise = run * Math.tan(a), py = H - over * Math.tan(a) + rise / 2;
+    m.box(cx, py, cz + run / 2, w + over * 2, 0.22, L, col, mat || 0, [a, 0, 0]); m.box(cx, py, cz - run / 2, w + over * 2, 0.22, L, col, mat || 0, [-a, 0, 0]);
+    const r2 = (d / 2) * Math.tan(a), gc = K.hex(gcol || '#EDE6DA'); [-1, 1].forEach((sd) => { const x = cx + sd * w / 2; m.tri([x, H, cz - d / 2], [x, H, cz + d / 2], [x, H + r2, cz], [sd, 0, 0], gc, 0); });
+    m.box(cx, H + r2 - 0.05, cz, w + over * 2 + 0.1, 0.2, 0.3, col, mat || 0); return r2; }
+  function house(m, cx, cz, w, d) {
+    const col = pick(['#F4E2C8', '#E8D2E6', '#D2E8E2', '#F6D8C0', '#DCE4F4', '#FFFFFF', '#F2D6A8']), roof = pick(['#B0563A', '#8A4A3A', '#5A6A7A', '#C9763A', '#A8442E']), fl = rnd() < 0.35 ? 2 : 1, h = fl * 3.2, tr = '#FFFFFF';
+    m.box(cx, 0, cz, w + 0.4, 0.4, d + 0.4, '#C9C2B8', MT.TILE); m.box(cx, 0.4, cz, w, h, d, col);
+    for (let f = 0; f < fl; f++) { const wy = 1.35 + f * 3.2;
+      [-1, 1].forEach((sd) => { const wx = cx + sd * w * 0.3; if (f === 0 && Math.abs(wx - cx) < 1.4) return; m.box(wx, wy, cz + d / 2 + 0.02, 1.3, 1.25, 0.05, '#2A3A5A', MT.GLASS); m.box(wx, wy - 0.12, cz + d / 2 + 0.06, 1.55, 0.12, 0.2, tr); m.box(wx, wy + 1.25, cz + d / 2 + 0.05, 1.55, 0.1, 0.12, tr); m.box(wx, wy, cz + d / 2 + 0.06, 0.06, 1.25, 0.05, tr); m.box(wx - 0.8, wy, cz + d / 2 + 0.05, 0.2, 1.25, 0.08, roof); m.box(wx + 0.8, wy, cz + d / 2 + 0.05, 0.2, 1.25, 0.08, roof); });
+      [-1, 1].forEach((sd) => { m.box(cx + sd * (w / 2 + 0.02), wy, cz, 0.05, 1.1, 1.2, '#2A3A5A', MT.GLASS); m.box(cx + sd * (w / 2 + 0.05), wy - 0.12, cz, 0.18, 0.1, 1.4, tr); }); }
+    m.box(cx, 0.4, cz + d / 2 + 0.03, 1.2, 2.2, 0.06, '#1A120C', 0.06); m.box(cx - 0.68, 0.4, cz + d / 2 + 0.06, 0.16, 2.35, 0.1, tr); m.box(cx + 0.68, 0.4, cz + d / 2 + 0.06, 0.16, 2.35, 0.1, tr); m.box(cx, 2.65, cz + d / 2 + 0.06, 1.52, 0.16, 0.1, tr);
+    m.box(cx, 2.95, cz + d / 2 + 0.6, 2.4, 0.12, 1.2, roof); m.box(cx + 0.95, 2.3, cz + d / 2 + 0.09, 0.16, 0.26, 0.1, '#FFE9B0', 1.0); m.box(cx, 0, cz + d / 2 + 0.75, 1.9, 0.25, 1.0, '#C9C2B8');
+    m.box(cx + w / 2 + 0.22, 2.0, cz - d / 4, 0.4, 0.6, 0.95, '#ECECEC'); m.cyl(cx - w / 2 + 1, 0.4 + h, cz - d / 2 + 1, 0.55, 0.55, 1.1, 10, '#2A2A30');
+    gable(m, cx, 0.4 + h, cz, w, d, roof, 0.5, MT.TILE, 0.55, col);
+    m.box(cx, 0.01, cz + d / 2 + 2.9, 1.4, 0.03, 3.6, '#C9C2B8'); m.box(cx + w / 2 - 1.4, 0, cz + d / 2 + 2.2, 2.4, 0.08, 4, '#9A9AA2');
+    m.box(cx - w / 2 - 0.4, 0, cz + d / 2 + 4.4, w * 0.5 - 0.5, 0.9, 0.18, '#F2F2F2'); m.box(cx + w / 2 + 0.4 - (w * 0.5 - 0.5), 0, cz + d / 2 + 4.4, 0.3, 0.9, 0.18, '#F2F2F2');
+    bush(m, cx - w / 2 + 0.8, cz + d / 2 + 1.2, 0.9); if (rnd() < 0.5) palm(m, cx + w / 2 + 1.5, cz + d / 2 + 2, 6 + rnd() * 2, 0.15, rnd() * 6);
+    W.colliders.push([cx - w / 2 - 0.2, cz - d / 2 - 0.2, cx + w / 2 + 0.2, cz + d / 2 + 0.2]);
+    W.bldgs.push({ type: 'home', region: 'city', cx, cz, w, d, h: h + 3, door: [cx, cz + d / 2 + 1.1], doorP: [cx, 0.4, cz + d / 2 + 0.1], doorS: [1.2, 2.2], stairs: null, tops: [] });
+  }
+  function villa(m, cx, cz, w, d) {
+    const col = pick(['#FFFFFF', '#F7EBDD', '#F2F6FA', '#FFF4E8']);
+    m.box(cx - w * 0.15, 0, cz - d * 0.1, w * 0.7, 7, d * 0.55, col, MT.FACADE); m.box(cx + w * 0.22, 0, cz - d * 0.05, w * 0.45, 3.6, d * 0.4, col, MT.FACADE);
+    m.box(cx - w * 0.15, 7, cz - d * 0.1, w * 0.74, 0.3, d * 0.6, '#DDDDDD'); m.box(cx - w * 0.15, 3.4, cz - d * 0.1 + d * 0.28, w * 0.6, 0.15, 1.6, '#FFFFFF'); m.box(cx - w * 0.15, 3.55, cz - d * 0.1 + d * 0.28 + 0.75, w * 0.6, 0.8, 0.05, '#BFE8FF', MT.GLASS);
+    m.box(cx + w * 0.28, -0.2, cz + d * 0.3, w * 0.34, 0.25, d * 0.22, '#3AB8E8', MT.WATER); m.box(cx + w * 0.28, 0, cz + d * 0.3, w * 0.38, 0.1, d * 0.26, '#F2EEE6');
+    const fz = cz + d * 0.175; m.box(cx, 0, fz + 0.03, 1.6, 2.6, 0.06, '#1A120C', 0.06); m.box(cx, 2.6, fz + 0.06, 2.0, 0.2, 0.12, '#C9A050'); m.box(cx - 0.9, 0, fz + 0.06, 0.2, 2.6, 0.12, '#C9A050'); m.box(cx + 0.9, 0, fz + 0.06, 0.2, 2.6, 0.12, '#C9A050'); m.box(cx, 0.01, fz + 0.4 + d * 0.16, 2, 0.03, d * 0.32, '#E8E4DC');
+    W.bldgs.push({ type: 'home', region: 'city', cx, cz, w, d, h: 8, door: [cx, fz + 1.1], doorP: [cx, 0, fz + 0.1], doorS: [1.6, 2.6], stairs: null, tops: [] });
+    m.box(cx, 0, cz - d / 2 + 0.3, w, 1.6, 0.3, '#F2EEE6'); m.box(cx - w / 2 + 0.3, 0, cz, 0.3, 1.6, d, '#F2EEE6'); m.box(cx + w / 2 - 0.3, 0, cz, 0.3, 1.6, d, '#F2EEE6');
+    m.box(cx - w * 0.3, 0, cz + d / 2 - 0.3, w * 0.4, 1.6, 0.3, '#F2EEE6'); m.box(cx + w * 0.35, 0, cz + d / 2 - 0.3, w * 0.3, 1.6, 0.3, '#F2EEE6');
+    for (let k = 0; k < 4; k++) palm(m, cx - w / 2 + 2 + rnd() * (w * 0.35), cz + d * 0.22 + rnd() * d * 0.22, 7 + rnd() * 3, 0.2, rnd() * 6);
+    W.colliders.push([cx - w * 0.5, cz - d * 0.38, cx + w * 0.45, cz + d * 0.18]);
+  }
+  function warehouse(m, cx, cz, w, d) {
+    const col = pick(['#8A9AAA', '#AA8A6A', '#7A8A7A', '#B0A090', '#6A7A9A']), h = 8 + rnd() * 4;
+    m.box(cx, 0, cz, w, h, d, col, MT.FACADE); m.box(cx, h, cz, w + 0.4, 0.5, d + 0.4, '#5A5A62');
+    for (let k = 0; k < 3; k++) m.box(cx - w / 3 + k * w / 3, 0, cz + d / 2 + 0.05, w / 4.5, 5, 0.1, '#4A4A52'); m.box(cx, h - 2, cz + d / 2 + 0.06, w * 0.5, 1.2, 0.05, '#FFE14F', 0.2);
+    W.colliders.push([cx - w / 2, cz - d / 2, cx + w / 2, cz + d / 2]);
+  }
+  function containers(m, x0, z0, x1, z1) {
+    const C = ['#C8342A', '#2A6AC8', '#2A9A5A', '#E8A020', '#7A3AA8', '#E8E8E8', '#3AB8B8'];
+    for (let x = x0 + 4; x < x1 - 7; x += 7) for (let z = z0 + 4; z < z1 - 3; z += 3.1) { const n = 1 + Math.floor(rnd() * 3); for (let k = 0; k < n; k++) { m.box(x, k * 2.6, z, 6.1, 2.55, 2.45, pick(C), MT.FACADE); } }
+    W.colliders.push([x0 + 0.5, z0 + 2.5, x1 - 3.5, z1 - 1.5]);
+  }
+  function crane(m, x, z) { [[-4, -4], [4, -4], [-4, 4], [4, 4]].forEach((q) => m.box(x + q[0], 0, z + q[1], 0.8, 30, 0.8, '#E8A020')); m.box(x, 30, z, 10, 2, 10, '#E8A020'); m.box(x, 31, z + 14, 2, 1.6, 44, '#E8A020'); m.box(x, 27.5, z - 2, 4, 3, 4, '#3A3A42'); m.box(x, 20, z + 30, 0.1, 11, 0.1, '#222'); m.box(x, 18.5, z + 30, 3, 1.4, 2, '#555'); W.colliders.push([x - 4.5, z - 4.5, x + 4.5, z + 4.5]); }
+  function factory(m, cx, cz, w, d) {
+    const h = 10 + rnd() * 6; m.box(cx, 0, cz, w, h, d, pick(['#9A8A7A', '#7A7A82', '#A08A70']), MT.FACADE);
+    for (let k = 0; k < 4; k++) m.box(cx - w / 2 + (k + 0.5) * w / 4, h, cz, w / 4 - 0.3, 2.2, d * 0.9, '#6A6A72', 0, [0.0, 0, 0]);
+    const sx = cx + w / 2 - 3; m.cyl(sx, h, cz - d / 3, 1.3, 1.0, 16, 12, '#8A5A4A'); m.cyl(sx, h + 15.5, cz - d / 3, 1.05, 1.05, 0.6, 12, '#E8E8E8');
+    m.cyl(cx - w / 3, 0, cz + d / 2 + 4, 3, 3, 7, 14, '#C9CED8', MT.CHROME); m.cyl(cx - w / 3 + 7, 0, cz + d / 2 + 4, 3, 3, 7, 14, '#C9CED8', MT.CHROME);
+    W.colliders.push([cx - w / 2, cz - d / 2, cx + w / 2, cz + d / 2]);
+  }
+  function pine(m, x, z, h) { m.cyl(x, 0, z, 0.3, 0.2, h * 0.4, 6, '#5A4030', MT.BARK); for (let k = 0; k < 3; k++) m.cyl(x, h * (0.3 + k * 0.2), z, 2.6 - k * 0.7, 0.1, h * 0.35, 8, k % 2 ? '#2E6A3A' : '#2A5E34', MT.LEAF); W.colliders.push([x - 0.4, z - 0.4, x + 0.4, z + 0.4]); }
+  function outerBlock(m, x0, z0, x1, z1, dist) {
+    m.box((x0 + x1) / 2, 0, (z0 + z1) / 2, x1 - x0 + 6, 0.16, z1 - z0 + 6, dist === 'docks' || dist === 'industrial' ? '#9A9AA2' : '#D8CFC8', MT.TILE);
+    lamp(m, x0 - 2.2, z0 - 2.2, Math.PI * 1.25); lamp(m, x1 + 2.2, z1 + 2.2, Math.PI * 0.25); lamp(m, (x0 + x1) / 2, z1 + 2.2, 0);
+    if (dist === 'casa') {
+      m.plane(x0, z0, x1, z1, 0.17, '#5E9A5A', MT.GRASS);
+      const n = Math.max(2, Math.floor((x1 - x0) / 17)), rows = Math.max(1, Math.floor((z1 - z0) / 21)); for (let i = 0; i < n; i++) for (let j = 0; j < rows; j++) { const cx = x0 + (i + 0.5) * (x1 - x0) / n, cz = z0 + (j + 0.5) * (z1 - z0) / rows; if (rnd() < 0.12) { shops(m, cx, cz - 2, 12, 9); continue; } house(m, cx, cz - 3, 9 + rnd() * 3, 7.5 + rnd() * 1.5); }
+    } else if (dist === 'hills') {
+      m.plane(x0, z0, x1, z1, 0.17, '#6AA25E', MT.GRASS);
+      for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) villa(m, x0 + (i + 0.5) * (x1 - x0) / 2, z0 + (j + 0.5) * (z1 - z0) / 2, (x1 - x0) / 2 - 6, (z1 - z0) / 2 - 6);
+    } else if (dist === 'forest') {
+      m.plane(x0, z0, x1, z1, 0.17, '#4E7E46', MT.GRASS);
+      for (let k = 0; k < 38; k++) pine(m, x0 + 3 + rnd() * (x1 - x0 - 6), z0 + 3 + rnd() * (z1 - z0 - 6), 9 + rnd() * 7);
+      if (rnd() < 0.35) { const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; m.box(cx, -0.25, cz, 30, 0.3, 22, '#2A7AA8', MT.WATER); }
+    } else if (dist === 'docks') {
+      if (rnd() < 0.5) containers(m, x0, z0, (x0 + x1) / 2, z1); else warehouse(m, (x0 * 3 + x1) / 4, (z0 + z1) / 2, (x1 - x0) / 2 - 6, (z1 - z0) - 20);
+      if (rnd() < 0.5) crane(m, (x0 + x1) / 2 + 22, (z0 + z1) / 2 - 20); else warehouse(m, (x0 + x1 * 3) / 4, (z0 + z1) / 2, (x1 - x0) / 2 - 6, (z1 - z0) / 2);
+    } else if (dist === 'industrial') {
+      factory(m, (x0 + x1) / 2, (z0 + z1) / 2 - 10, (x1 - x0) - 30, (z1 - z0) * 0.45);
+      if (rnd() < 0.6) containers(m, x0, z1 - 22, x1, z1);
+    }
+  }
+  function airport(chunkOf) {
+    const a = W.AIRPORT, m = chunkOf(-1100, 0);
+    for (let z = -620; z < 620; z += 20) m.box(-1100, 0.0, z, 0.8, 0.02, 9, '#FFFFFF', 0.06);
+    for (let z = -640; z <= 640; z += 1280) for (let x = -1126; x <= -1074; x += 4) m.box(x, 0, z, 1.6, 0.02, 12, '#FFFFFF', 0.06);
+    const m2 = chunkOf(-1000, 300);
+    for (let k = 0; k < 3; k++) { const z = 180 + k * 70; m2.box(-990, 0, z, 34, 14, 50, '#C9CED8', MT.FACADE); m2.box(-990, 14, z, 36, 1, 52, '#9AA2B0'); m2.box(-973, 0, z, 0.2, 11, 40, '#3A3A44'); W.colliders.push([-1007, z - 25, -973, z + 25]); }
+    const m3 = chunkOf(-1000, -200);
+    m3.box(-995, 0, -200, 40, 12, 90, '#E8ECF4', MT.FACADE); m3.box(-995, 0, -200, 40.4, 10, 90.4, '#7AB8E8', MT.GLASS); m3.box(-995, 12, -200, 44, 1, 94, '#FFFFFF');
+    m3.cyl(-985, 12, -260, 2.4, 1.6, 26, 12, '#E8ECF4'); m3.box(-985, 38, -260, 8, 4, 8, '#3A6AA8', MT.GLASS); W.colliders.push([-1015, -245, -975, -155]); W.colliders.push([-988, -263, -982, -257]);
+    W.bldgs.push({ type: 'office', cx: -995, cz: -200, w: 40, d: 90, h: 12, col: W.colliders[W.colliders.length - 2], door: [-974, -200], stairs: [-1012, -160], tops: [] });
+    const plane = (x, z, ry) => { m2.box(x, 2.2, z, 3.4, 3.6, 30, '#F4F6FA', MT.PAINT, [0, ry, 0]); m2.box(x, 3.2, z, 34, 0.5, 5, '#E8ECF4', MT.PAINT, [0, ry, 0]); m2.box(x, 4.5, z - 13 * Math.cos(ry), 0.4, 5, 3, '#C8342A', MT.PAINT, [0, ry, 0]); m2.box(x, 0, z, 1, 2.2, 1, '#222'); W.colliders.push([x - 3, z - 15, x + 3, z + 15]); };
+    plane(-1040, 100, 0); plane(-1040, 380, 0);
+  }
+  W.H = { palm, bush, lamp, pine, bench, gable };
   W.build = function (R) {
-    seed = 11; W.colliders = []; W.blocks = []; W.bldgs = [];
+    seed = 11; W.colliders = []; W.blocks = []; W.bldgs = []; W.signals = [];
     const g = new K.Mesh(); g.noShadow = true;
-    g.plane(-340, -340, 120, 340, -0.03, '#A69088', MT.TILE);
-    g.plane(118, -340, 152, 340, -0.02, '#F2CFA2', MT.SAND);
+    g.plane(116, -480, 152, 600, -0.02, '#F2CFA2', MT.SAND);
     g.plane(248, -170, 422, 170, -0.03, '#A69088', MT.TILE); g.plane(400, -170, 425, 170, -0.02, '#F2CFA2', MT.SAND);
     const road = (x0, z0, x1, z1) => g.plane(x0, z0, x1, z1, 0.0, '#2E2C3A', MT.ROAD);
-    W.XR.forEach((x) => road(x - 6, -306, x + 6, 306)); W.ZR.forEach((z) => road(-306, z - 6, 66, z + 6));
-    road(W.OCEAN_X - 6, -306, W.OCEAN_X + 6, 306); W.ZR.forEach((z) => road(66, z - 6, W.OCEAN_X, z + 6));
+    const ZA = W.ZR[0] - 6, ZB = W.ZR[W.ZR.length - 1] + 6, XA = W.XR[0] - 6;
+    W.XR.forEach((x) => road(x - 6, ZA, x + 6, ZB)); W.ZR.forEach((z) => road(XA, z - 6, 66, z + 6));
+    road(W.OCEAN_X - 6, ZA, W.OCEAN_X + 6, ZB); W.ZR.forEach((z) => road(66, z - 6, W.OCEAN_X, z + 6));
     W.IXR.forEach((x) => road(x - 6, -126, x + 6, 126)); W.IZR.forEach((z) => road(262, z - 6, 410, z + 6));
     const mark = (x, z, w, d, c) => g.box(x, 0.012, z, w, 0.004, d, c || '#FFD24A', 0.06);
     const cols = W.XR.concat([W.OCEAN_X]);
-    cols.forEach((x) => { for (let z = -300; z < 300; z += 8) { if (W.ZR.some((r) => Math.abs(z - r) < 9)) continue; mark(x - 0.15, z, 0.14, 3.2); mark(x + 0.15, z, 0.14, 3.2); } mark(x - 5.4, 0, 0.14, 610, '#F2F2F2'); mark(x + 5.4, 0, 0.14, 610, '#F2F2F2'); });
-    W.ZR.forEach((z) => { for (let x = -300; x < W.OCEAN_X; x += 8) { if (cols.some((c) => Math.abs(x - c) < 9)) continue; mark(x, z - 0.15, 3.2, 0.14); mark(x, z + 0.15, 3.2, 0.14); } });
+    cols.forEach((x) => { for (let z = W.ZR[0]; z < W.ZR[W.ZR.length - 1]; z += 8) { if (W.ZR.some((r) => Math.abs(z - r) < 9)) continue; mark(x - 0.15, z, 0.14, 3.2); mark(x + 0.15, z, 0.14, 3.2); } mark(x - 5.4, (ZA + ZB) / 2, 0.14, ZB - ZA, '#F2F2F2'); mark(x + 5.4, (ZA + ZB) / 2, 0.14, ZB - ZA, '#F2F2F2'); });
+    W.ZR.forEach((z) => { for (let x = W.XR[0]; x < W.OCEAN_X; x += 8) { if (cols.some((c) => Math.abs(x - c) < 9)) continue; mark(x, z - 0.15, 3.2, 0.14); mark(x, z + 0.15, 3.2, 0.14); } });
     cols.forEach((x) => W.ZR.forEach((z) => { for (let k = -4.2; k <= 4.2; k += 1.2) { mark(x + k, z + 7.5, 0.6, 2.4, '#F2F2F2'); mark(x + k, z - 7.5, 0.6, 2.4, '#F2F2F2'); mark(x + 7.5, z + k, 2.4, 0.6, '#F2F2F2'); mark(x - 7.5, z + k, 2.4, 0.6, '#F2F2F2'); } }));
     R.add(g);
     const br = new K.Mesh();
@@ -130,14 +231,12 @@
     br.box(200, 1.05, 6.6, 120, 0.12, 0.18, '#FFFFFF'); br.box(200, 1.05, -6.6, 120, 0.12, 0.18, '#FFFFFF');
     for (let x = 170; x <= 230; x += 60) { br.box(x, -8, 6.4, 1.2, 30, 1.2, '#E8E4F0'); br.box(x, -8, -6.4, 1.2, 30, 1.2, '#E8E4F0'); br.box(x, 20, 0, 1.2, 1.2, 14, '#E8E4F0'); }
     R.add(br);
-    const water = new K.Mesh(); water.noShadow = true; const wy = W.WATER_Y + 0.85;
-    water.plane(118, -900, 1300, 900, wy, '#1A1050', MT.WATER); water.plane(-900, -900, -330, 900, wy, '#1A1050', MT.WATER); water.plane(-330, 330, 118, 900, wy, '#1A1050', MT.WATER); water.plane(-330, -900, 118, -330, wy, '#1A1050', MT.WATER);
-    R.add(water);
     const chunks = {};
     const chunkOf = (x, z) => { const ix = Math.floor(x / 120), iz = Math.floor(z / 120), k = ix + ',' + iz; if (!chunks[k]) { chunks[k] = new K.Mesh(); chunks[k].box0 = [ix * 120 - 60, iz * 120 - 60, ix * 120 + 180, iz * 120 + 180]; } return chunks[k]; };
     const fillBlock = (x0, z0, x1, z1, tall) => {
-      const m = chunkOf((x0 + x1) / 2, (z0 + z1) / 2);
-      W.blocks.push([x0, z0, x1, z1]);
+      const m = chunkOf((x0 + x1) / 2, (z0 + z1) / 2), dist = W.district((x0 + x1) / 2, (z0 + z1) / 2);
+      W.blocks.push([x0, z0, x1, z1, dist]);
+      if (dist !== 'downtown') { outerBlock(m, x0, z0, x1, z1, dist); return; }
       m.box((x0 + x1) / 2, 0, (z0 + z1) / 2, x1 - x0 + 6, 0.16, z1 - z0 + 6, '#D8C2CC', MT.TILE, null, '#E6D2DA');
       lamp(m, x0 - 2.2, z0 - 2.2, Math.PI * 1.25); lamp(m, x1 + 2.2, z1 + 2.2, Math.PI * 0.25); lamp(m, x0 - 2.2, z1 + 2.2, -Math.PI * 0.25); lamp(m, x1 + 2.2, z0 - 2.2, Math.PI * 0.75);
       trafficLight(m, x0 - 2.6, z0 - 1.2, Math.PI); trafficLight(m, x1 + 2.6, z1 + 1.2, 0);
@@ -155,14 +254,14 @@
         else hotel(m, cx, cz, w, d, (tall ? 18 : 10) + rnd() * (tall ? 30 : 16));
       }
     };
-    for (let i = 0; i < W.XR.length - 1; i++) for (let j = 0; j < W.ZR.length - 1; j++) fillBlock(W.XR[i] + 9, W.ZR[j] + 9, W.XR[i + 1] - 9, W.ZR[j + 1] - 9, Math.abs(W.XR[i] + 30) < 70 && Math.abs(W.ZR[j] + 30) < 100);
+    for (let i = 0; i < W.XR.length - 1; i++) for (let j = 0; j < W.ZR.length - 1; j++) if (W.XR[i] !== -420) fillBlock(W.XR[i] + 9, W.ZR[j] + 9, W.XR[i + 1] - 9, W.ZR[j + 1] - 9, Math.abs(W.XR[i] + 30) < 70 && Math.abs(W.ZR[j] + 30) < 100);
     for (let j = 0; j < W.ZR.length - 1; j++) fillBlock(69, W.ZR[j] + 9, W.OCEAN_X - 9, W.ZR[j + 1] - 9, false);
     for (let i = 0; i < W.IZR.length - 1; i++) { fillBlock(265, W.IZR[i] + 9, W.IXR[0] - 9, W.IZR[i + 1] - 9, true); fillBlock(W.IXR[0] + 9, W.IZR[i] + 9, W.IXR[1] - 9, W.IZR[i + 1] - 9, false); }
-    for (let z = -300; z < 300; z += 10) { const m = chunkOf(130, z); palm(m, 123 + rnd() * 22, z + rnd() * 4, 6.5 + rnd() * 3, 0.15 + rnd() * 0.25, Math.PI + rnd() * 0.6 - 0.3); if (rnd() < 0.4) { const ux = 130 + rnd() * 15, uz = z + 5; m.cyl(ux, 0, uz, 0.04, 0.04, 2.2, 4, '#EEE'); m.cyl(ux, 2.0, uz, 1.4, 0.05, 0.5, 10, pick(['#FF5C8A', '#4FC3F7', '#FFD24A'])); m.box(ux + 1, 0.05, uz, 0.8, 0.06, 1.9, pick(['#FFFFFF', '#FF8FB0', '#7FE3D8'])); } }
+    for (let z = W.ZR[0]; z < W.ZR[W.ZR.length - 1]; z += 10) { const m = chunkOf(130, z); palm(m, 123 + rnd() * 22, z + rnd() * 4, 6.5 + rnd() * 3, 0.15 + rnd() * 0.25, Math.PI + rnd() * 0.6 - 0.3); if (rnd() < 0.4) { const ux = 130 + rnd() * 15, uz = z + 5; m.cyl(ux, 0, uz, 0.04, 0.04, 2.2, 4, '#EEE'); m.cyl(ux, 2.0, uz, 1.4, 0.05, 0.5, 10, pick(['#FF5C8A', '#4FC3F7', '#FFD24A'])); m.box(ux + 1, 0.05, uz, 0.8, 0.06, 1.9, pick(['#FFFFFF', '#FF8FB0', '#7FE3D8'])); } }
     const pier = chunkOf(170, -80); pier.box(175, -0.5, -80, 50, 0.6, 6, '#C9A57A'); for (let x = 152; x < 200; x += 6) { pier.cyl(x, -3, -77, 0.25, 0.25, 3, 8, '#7A5C40'); pier.cyl(x, -3, -83, 0.25, 0.25, 3, 8, '#7A5C40'); }
+    if (W.buildNature) W.buildNature(R, chunkOf);
     Object.keys(chunks).forEach((k) => R.add(chunks[k], chunks[k].box0));
-    const far = new K.Mesh(); far.noShadow = true; for (let i = 0; i < 40; i++) far.box(-420 - rnd() * 200, 0, -400 + rnd() * 800, 14 + rnd() * 20, 30 + rnd() * 80, 14 + rnd() * 20, '#3A2459');
-    R.add(far);
+    W.index();
   };
 
   // smooth lofted car bodies (front = +z)
@@ -313,7 +412,7 @@
     const style = o.hairStyle || (o.longHair ? 'long' : 'short');
     if (style !== 'bald') {
       const hm = new K.Mesh(), offs = style === 'buzz' ? 0.004 : 0.009, hf = (u, v) => { const p = fn(u, v); if (style === 'quiff' && p[4] > 0.62 && p[5] > 0) { const q = sstep(0.62, 0.95, p[4]) * sstep(0, 0.6, p[5]); p[1] += q * 0.016; p[2] += q * 0.006; } return p; };
-      const limOf = (p) => { const a = Math.abs(p[3]), b = Math.max(0, -p[5]), lg = style === 'long'; let lim = (style === 'quiff' ? 0.6 : 0.64); lim += (0.46 - lim) * sstep(0.12, 0.5, a); lim += ((lg ? -0.55 : 0.08) - lim) * sstep(0.5, 0.95, a); lim += ((lg ? -0.95 : -0.42) - lim) * sstep(0.05, 0.65, b); return lim; };
+      const limOf = (p) => { const a = Math.abs(p[3]), b = Math.max(0, -p[5]), lg = style === 'long'; let lim = (style === 'quiff' ? 0.6 : 0.64); lim += (0.46 - lim) * sstep(0.12, 0.5, a); lim += ((lg ? -0.55 : 0.08) - lim) * sstep(0.5, 0.95, a); lim += ((lg ? -0.95 : -0.62) - lim) * sstep(0.05, 0.65, b); return lim; };
       const line = (p) => p[4] > limOf(p) - 0.2, offF = (p) => offs * sstep(limOf(p), limOf(p) + 0.2, p[4]) + 0.0012 - 0.008 * (1 - sstep(limOf(p) - 0.035, limOf(p), p[4]));
       surface(hm, hf, o.hiRes ? 72 : 44, o.hiRes ? 58 : 36, (p) => [Hc[0] * (0.85 + 0.25 * p[4]), Hc[1] * (0.85 + 0.25 * p[4]), Hc[2] * (0.85 + 0.25 * p[4])], MT.HAIR, line, offF);
       hm.d.forEach((val, i) => { if (i % 10 === 1) hm.d[i] = val + hy; }); for (let q = 0; q < hm.d.length; q++) body.d.push(hm.d[q]);
@@ -322,6 +421,8 @@
     }
     if (o.ponytail) { body.ell(0, hy + 0.04, -0.13, 0.04, 0.04, 0.04, hair, MT.HAIR, 6); body.ell(0, hy - 0.1, -0.17, 0.04, 0.15, 0.04, hair, MT.HAIR, 8); }
     if (o.glasses) { [-1, 1].forEach((sd) => body.ell(sd * 0.036, hy + 0.017, fz(sd * 0.036, 0.017) + 0.008, 0.024, 0.017, 0.006, '#0A0A12', MT.GLASS, 8)); body.box(0, hy + 0.024, fz(0, 0.024) + 0.009, 0.026, 0.004, 0.004, '#C9A050', MT.CHROME); [-1, 1].forEach((sd) => body.box(sd * 0.075, hy + 0.022, 0.03, 0.004, 0.004, 0.11, '#0A0A12')); }
+    if (o.turban) { body.ell(0, hy + 0.062, -0.012, 0.13, 0.1, 0.14, o.turban, MT.CLOTH, 10); body.ell(0.015, hy + 0.125, -0.02, 0.11, 0.07, 0.12, o.turban, MT.CLOTH, 8); body.ell(-0.08, hy + 0.02, -0.11, 0.03, 0.09, 0.03, o.turban, MT.CLOTH, 6); }
+    if (o.veil) { body.ell(0, hy + 0.05, -0.04, 0.132, 0.14, 0.118, o.veil, MT.FLORAL, 10); body.ell(0, hy - 0.16, -0.1, 0.17, 0.17, 0.07, o.veil, MT.FLORAL, 8); }
     if (o.cap) { body.ell(0, hy + 0.055, -0.005, 0.112, 0.085, 0.124, o.cap, MT.CLOTH, 10); body.box(0, hy + 0.06, 0.13, 0.17, 0.012, 0.11, o.cap, MT.CLOTH, [-0.12, 0, 0]); }
   }
   // ---------- realistic adult body: lofted torso and limbs with real proportions ----------
@@ -346,11 +447,61 @@
     curvy: [[-0.14, 0.14, 0.085, 0.11, 0], [-0.06, 0.19, 0.105, 0.145, -0.01], [0.04, 0.172, 0.1, 0.115, 0], [0.13, 0.135, 0.095, 0.09, 0.004], [0.22, 0.14, 0.1, 0.088, 0.006], [0.31, 0.162, 0.11, 0.09, 0.008], [0.4, 0.17, 0.092, 0.088, 0.004], [0.46, 0.164, 0.072, 0.08, -0.005], [0.51, 0.104, 0.06, 0.07, -0.01], [0.55, 0.054, 0.046, 0.05, -0.008]]
   };
   // ---------- interiors: a lobby, a shop and an office, built far from the city ----------
-  W.INT = { hotel: [4000, 0], shop: [4100, 0], office: [4200, 0] }; W.ROOM = { w: 20, d: 14, h: 4.6 };
+  W.INT = { hotel: [4000, 0], shop: [4100, 0], office: [4200, 0], room: [4300, 0], home: [4400, 0], hut: [4500, 0], cabin: [4600, 0] };
+  W.FANS = { home: [[-4.5, 1.6], [6.5, -2.5]], hut: [[-3, 0]], cabin: [[-4, 0.5]] };
+  W.RES = { home: [[[-6, 2.2], [-2, 2.2]], [[-1.2, -4.4], [-1.2, -1.4]], [[5.5, 0.5], [8.4, 0.5]]], hut: [[[-6, 2], [-2, 2]], [[3, -4], [3, 0]], [[6, 3], [8, 1]]], cabin: [[[-6, 2.5], [-2, 2.5]], [[1, -4], [1, -1]], [[6, 1], [8.5, 1]]] }; W.ROOM = { w: 20, d: 14, h: 4.6 };
+  function homeRoom(m, type, ox, oz, cols) {
+    const rw = W.ROOM.w, rd = W.ROOM.d, rh = W.ROOM.h, hut = type === 'hut', cab = type === 'cabin';
+    const wall = hut ? '#D8B47E' : cab ? '#8A5A34' : '#F2E8DA', floor = hut ? '#A9835A' : cab ? '#6A4426' : '#C9B8A0', ceil = hut ? '#8A6A3A' : cab ? '#5A3A1E' : '#FFFFFF', wood = cab ? '#4A2E16' : '#6A4426';
+    m.plane(ox - rw / 2, oz - rd / 2, ox + rw / 2, oz + rd / 2, 0.01, floor, hut ? 0 : MT.TILE);
+    m.box(ox, 0, oz - rd / 2, rw, rh, 0.3, wall); m.box(ox - rw / 2, 0, oz, 0.3, rh, rd, wall); m.box(ox + rw / 2, 0, oz, 0.3, rh, rd, wall);
+    m.box(ox - rw / 4 - 0.5, 0, oz + rd / 2, rw / 2 - 1, rh, 0.3, wall); m.box(ox + rw / 4 + 0.5, 0, oz + rd / 2, rw / 2 - 1, rh, 0.3, wall); m.box(ox, 2.5, oz + rd / 2, 2, rh - 2.5, 0.3, wall);
+    m.box(ox, 0, oz + rd / 2 - 0.05, 1.4, 2.4, 0.08, '#5A3A22'); m.ball(ox + 0.5, 1.1, oz + rd / 2 - 0.12, 0.05, '#D8A84A', MT.CHROME);
+    m.box(ox, rh, oz, rw + 0.6, 0.25, rd + 0.6, ceil); if (hut || cab) for (let x = -9; x <= 9; x += 2) m.box(ox + x, rh - 0.25, oz, 0.22, 0.22, rd, wood);
+    m.box(ox + 3, 0, oz - 3, 0.2, rh, 8, wall); cols.push([2.8, -7, 3.2, 1]);
+    m.box(ox + rw / 2 - 0.17, 1.0, oz - 1, 0.05, 1.6, 2.4, '#BFE6FF', 0.4); m.box(ox - rw / 2 + 0.17, 1.0, oz - 3.5, 0.05, 1.6, 2.4, '#BFE6FF', 0.4); [[rw / 2 - 0.2, -1], [-rw / 2 + 0.2, -3.5]].forEach((q) => { m.box(ox + q[0], 0.9, oz + q[1], 0.12, 0.1, 2.6, wood); m.box(ox + q[0], 2.6, oz + q[1], 0.12, 0.1, 2.6, wood); });
+    FANS_ROD(m, type, ox, oz, rh);
+    if (hut) {
+      for (let x = -9; x < 3; x += 1.2) { m.box(ox + x, 2.6, oz - rd / 2 + 0.17, 0.5, 0.08, 0.02, '#FFFFFF'); m.box(ox + x + 0.3, 2.75, oz - rd / 2 + 0.17, 0.08, 0.3, 0.02, '#FFFFFF'); m.box(ox + x, 0.5, oz - rd / 2 + 0.17, 0.3, 0.3, 0.02, '#B8452A'); }
+      ['#C8342A', '#FFB020', '#2A6AC8', '#2A9A5A', '#C8342A'].forEach((c, i) => m.box(ox - 4, 0.02, oz + 0.6 + i * 0.6, 4.6, 0.015, 0.6, c, MT.CLOTH));
+      [[-4, -4.8], [6.5, -4.6]].forEach((q) => { [[-0.95, -0.45], [0.95, -0.45], [-0.95, 0.45], [0.95, 0.45]].forEach((l) => m.box(ox + q[0] + l[0], 0, oz + q[1] + l[1], 0.1, 0.5, 0.1, '#6A4426')); m.box(ox + q[0], 0.45, oz + q[1], 2.0, 0.08, 1.0, '#6A4426'); m.box(ox + q[0], 0.5, oz + q[1], 1.85, 0.04, 0.85, '#D8C090', MT.CLOTH); m.box(ox + q[0] - 0.6, 0.55, oz + q[1], 0.5, 0.12, 0.7, '#C8342A', MT.FLORAL); cols.push([q[0] - 1, q[1] - 0.5, q[0] + 1, q[1] + 0.5]); });
+      [[-9, 4], [-8.4, 4.8], [-9, 5.6]].forEach((q, i) => { m.ell(ox + q[0], 0.35, oz + q[1], 0.35, 0.38, 0.35, '#A8522A', 0, 8); if (i === 1) m.ell(ox + q[0], 0.95, oz + q[1], 0.26, 0.28, 0.26, '#B8622E', 0, 8); }); cols.push([-9.6, 3.5, -7.9, 6.1]);
+      m.box(ox - 8.6, 0, oz - 5.6, 1.6, 0.6, 1.1, '#8A5A3A'); m.ell(ox - 8.6, 0.65, oz - 5.6, 0.35, 0.15, 0.3, '#FF8A2A', 1.0, 8); m.cyl(ox - 8.6, 0.6, oz - 5.6, 0.3, 0.32, 0.25, 10, '#2A2A30'); cols.push([-9.4, -6.2, -7.8, -5]);
+      m.box(ox - 5.5, 1.5, oz - rd / 2 + 0.3, 3.2, 0.08, 0.4, '#6A4426'); for (let k = 0; k < 6; k++) m.cyl(ox - 6.8 + k * 0.5, 1.58, oz - rd / 2 + 0.3, 0.14, 0.12, 0.28, 8, '#D8A84A', MT.CHROME);
+      m.box(ox + 8.6, 0, oz + 4.8, 1.6, 0.8, 0.9, '#8A3A2A'); m.box(ox + 8.6, 0.8, oz + 4.8, 1.65, 0.08, 0.95, '#D8A84A', MT.CHROME); cols.push([7.8, 4.3, 9.4, 5.3]);
+      m.cyl(ox + 8.8, 0, oz - 1.5, 0.6, 0.55, 1.6, 12, '#C99A62'); cols.push([8.2, -2.1, 9.4, -0.9]);
+      m.cyl(ox - 3, rh - 0.9, oz + 4.2, 0.02, 0.02, 0.9, 4, '#333'); m.ball(ox - 3, rh - 1.0, oz + 4.2, 0.12, '#FFE9B0', 1.0); m.box(ox + 0.5, 1.3, oz - rd / 2 + 0.2, 0.6, 0.9, 0.04, '#C9CED8', MT.CHROME);
+      m.box(ox + 1.5, 1.6, oz - rd / 2 + 0.2, 0.3, 0.42, 0.25, '#2A2A30'); m.ball(ox + 1.5, 1.95, oz - rd / 2 + 0.25, 0.08, '#FFE9B0', 1.0);
+    } else {
+      m.box(ox - 4.5, 0.02, oz + 1.6, 5, 0.02, 3.6, cab ? '#8A2A2A' : '#7A5AA8', MT.FLORAL);
+      m.box(ox - 4.5, 0, oz + 3.6, 3.6, 0.45, 0.95, cab ? '#6A3A2A' : '#3A5A8A', MT.CLOTH); m.box(ox - 4.5, 0.45, oz + 4.0, 3.6, 0.6, 0.22, cab ? '#6A3A2A' : '#3A5A8A', MT.CLOTH); [-1, 1].forEach((sd) => m.box(ox - 4.5 + sd * 1.85, 0.45, oz + 3.6, 0.2, 0.3, 0.95, cab ? '#6A3A2A' : '#3A5A8A', MT.CLOTH)); cols.push([-6.5, 3.1, -2.5, 4.2]);
+      m.box(ox - 7.4, 0, oz + 1.6, 0.9, 0.45, 0.9, cab ? '#6A3A2A' : '#C8A040', MT.CLOTH); m.box(ox - 7.8, 0.45, oz + 1.6, 0.2, 0.55, 0.9, cab ? '#6A3A2A' : '#C8A040', MT.CLOTH); cols.push([-7.9, 1.1, -6.9, 2.1]);
+      m.box(ox - 4.5, 0, oz + 1.5, 1.6, 0.42, 0.8, wood); m.box(ox - 4.5, 0.42, oz + 1.5, 1.7, 0.04, 0.9, '#BFE6FF', MT.GLASS); m.cyl(ox - 4.2, 0.46, oz + 1.5, 0.1, 0.08, 0.2, 8, '#E8E4DC'); cols.push([-5.3, 1.1, -3.7, 1.9]);
+      m.box(ox - 4.5, 0, oz - 0.6, 3, 0.55, 0.5, wood); m.box(ox - 4.5, 0.6, oz - 0.6, 2.4, 1.35, 0.07, '#0A0A12', MT.GLASS); m.box(ox - 4.5, 0.66, oz - 0.55, 2.2, 1.2, 0.02, '#3A7AC8', 0.35); cols.push([-6, -0.9, -3, -0.3]);
+      m.box(ox - 6, 0, oz - rd / 2 + 0.45, 8, 0.9, 0.8, cab ? '#8A5A34' : '#E8E4DC'); m.box(ox - 6, 0.9, oz - rd / 2 + 0.45, 8.1, 0.05, 0.86, '#2A2A30'); m.box(ox - 6, 1.75, oz - rd / 2 + 0.25, 8, 0.8, 0.4, cab ? '#6A4426' : '#C9A070');
+      m.box(ox - 4, 0.96, oz - rd / 2 + 0.45, 0.8, 0.04, 0.5, '#111'); [-0.2, 0.2].forEach((o) => m.cyl(ox - 4 + o, 0.98, oz - rd / 2 + 0.45, 0.12, 0.12, 0.02, 10, '#3A3A40')); m.box(ox - 7, 0.92, oz - rd / 2 + 0.45, 0.8, 0.04, 0.5, '#C9CED8', MT.CHROME); m.cyl(ox - 7, 0.95, oz - rd / 2 + 0.2, 0.03, 0.03, 0.35, 6, '#C9CED8', MT.CHROME);
+      m.box(ox - 9.3, 0, oz - rd / 2 + 0.55, 0.9, 1.95, 0.85, '#D8DCE2', MT.CHROME); m.box(ox - 8.9, 0.9, oz - rd / 2 + 0.98, 0.04, 0.6, 0.04, '#888'); cols.push([-10, -7, -2, -5.9]);
+      m.box(ox - 0.8, 0, oz - 3.2, 2.2, 0.76, 1.2, wood); m.box(ox - 0.8, 0.74, oz - 3.2, 2.3, 0.05, 1.3, cab ? '#8A5A34' : '#7A5030'); [[-0.7, -0.9], [0.7, -0.9], [-0.7, 0.9], [0.7, 0.9]].forEach((q) => { m.box(ox - 0.8 + q[0], 0, oz - 3.2 + q[1], 0.45, 0.45, 0.45, wood); m.box(ox - 0.8 + q[0], 0.45, oz - 3.2 + q[1] * 1.25, 0.45, 0.55, 0.06, wood); }); m.cyl(ox - 0.8, 0.79, oz - 3.2, 0.18, 0.12, 0.25, 8, '#E8E4DC'); cols.push([-2, -4.3, 0.4, -2.1]);
+      m.box(ox - 9.7, 0, oz + 3.2, 0.5, 2.1, 1.8, wood); for (let k = 0; k < 4; k++) for (let b = 0; b < 7; b++) m.box(ox - 9.55, 0.15 + k * 0.5, oz + 2.45 + b * 0.22, 0.25, 0.32, 0.16, ['#C8342A', '#2A6AC8', '#E8A020', '#2A9A5A', '#7A3AA8'][(k + b) % 5]); cols.push([-10, 2.3, -9.4, 4.1]);
+      m.box(ox + 7, 0, oz - 4.8, 2.4, 0.5, 3.2, wood); m.box(ox + 7, 0.5, oz - 4.8, 2.3, 0.25, 3.1, '#FFFFFF', MT.CLOTH); m.box(ox + 7, 0.76, oz - 4.1, 2.32, 0.06, 1.8, cab ? '#8A2A2A' : '#3A6AA8', MT.FLORAL); m.box(ox + 7, 0, oz - 6.5, 2.6, 1.5, 0.15, wood); [-0.55, 0.55].forEach((o) => m.ell(ox + 7 + o, 0.85, oz - 5.9, 0.42, 0.12, 0.25, '#FFFFFF', MT.CLOTH, 8)); cols.push([5.8, -6.6, 8.2, -3.2]);
+      [5.2, 8.8].forEach((x) => { m.box(ox + x, 0, oz - 6.2, 0.6, 0.55, 0.5, wood); m.cyl(ox + x, 0.55, oz - 6.2, 0.1, 0.15, 0.4, 8, '#C9A050'); m.cyl(ox + x, 0.95, oz - 6.2, 0.22, 0.14, 0.28, 10, '#FFF0C8', 1.0); });
+      m.box(ox + 9.4, 0, oz + 1.6, 0.9, 2.3, 2.2, wood); m.box(ox + 8.94, 0.2, oz + 1.6, 0.02, 1.9, 0.02, '#2A1A10'); m.box(ox + 8.94, 1.1, oz + 1.3, 0.04, 0.1, 0.04, '#D8A84A'); cols.push([8.9, 0.5, 10, 2.7]);
+      m.box(ox + 5.8, 0, oz + 3.2, 1.4, 0.75, 0.5, wood); m.box(ox + 5.8, 1.0, oz + 3.45, 0.9, 1.2, 0.03, '#C9E0F0', MT.GLASS); cols.push([5.1, 2.9, 6.5, 3.5]);
+      m.cyl(ox - 1, rh - 1.4, oz - rd / 2 + 0.2, 0.32, 0.32, 0.05, 16, '#FFFFFF', 0, [1.5708, 0, 0]); m.box(ox - 1, rh - 1.4, oz - rd / 2 + 0.24, 0.03, 0.22, 0.01, '#111'); m.box(ox - 0.92, rh - 1.36, oz - rd / 2 + 0.24, 0.16, 0.03, 0.01, '#111');
+      [[-7, -6.8, '#FF8A65'], [-2.5, -6.8, '#4FC3F7']].forEach((q) => { m.box(ox + q[0], 2.6, oz + q[1] + 0.05, 1.0, 0.8, 0.04, '#C9A050'); m.box(ox + q[0], 2.66, oz + q[1] + 0.08, 0.86, 0.66, 0.02, q[2], MT.FLORAL); });
+      [[-9.2, 6.2], [2.2, 6.2], [9.2, -2.5]].forEach((q) => { m.cyl(ox + q[0], 0, oz + q[1], 0.3, 0.25, 0.55, 10, '#C9763A'); bush(m, ox + q[0], oz + q[1], 0.7); });
+      if (cab) { m.box(ox - 8.9, 0, oz - 2.2, 1.0, 2.4, 2.6, '#7C766E', MT.TILE); m.box(ox - 8.4, 0.1, oz - 2.2, 0.2, 0.9, 1.2, '#1A120C'); m.ell(ox - 8.3, 0.35, oz - 2.2, 0.35, 0.25, 0.4, '#FF7A2A', 1.0, 8); m.box(ox - 8.9, 2.4, oz - 2.2, 0.6, 2.2, 0.8, '#7C766E', MT.TILE); cols.push([-9.6, -3.5, -8.2, -0.9]); }
+      else { m.box(ox - rw / 2 + 0.25, rh - 1.1, oz + 1.6, 0.3, 0.38, 1.2, '#F4F4F4'); }
+      [[-4.5, 1.6], [6.5, -2.5], [-1, -3]].forEach((q) => m.box(ox + q[0] + 1.6, rh - 0.06, oz + q[1], 0.9, 0.05, 0.9, '#FFF6E0', 1.0));
+    }
+  }
+  function FANS_ROD(m, type, ox, oz, rh) { (W.FANS[type] || []).forEach((f) => { m.cyl(ox + f[0], rh - 0.55, oz + f[1], 0.03, 0.03, 0.55, 6, '#DDDDDD'); m.cyl(ox + f[0], rh - 0.08, oz + f[1], 0.12, 0.12, 0.08, 10, '#DDDDDD'); }); }
   W.buildInteriors = function (R) {
     const out = {};
+    { const f = new K.Mesh(); f.cyl(0, -0.12, 0, 0.16, 0.14, 0.16, 12, '#E8E8EE', MT.CHROME); for (let k = 0; k < 3; k++) f.box(0, -0.06, 0, 0.16, 0.025, 1.25, '#F2F2F6', 0, [0.05, k * 2.094, 0]); f.ball(0, -0.18, 0, 0.09, '#FFF6D8', 1.0); out.fan = { mesh: R.add(f, null, true), cols: [] }; }
     Object.keys(W.INT).forEach((type) => {
       const m = new K.Mesh(), ox = W.INT[type][0], oz = W.INT[type][1], rw = W.ROOM.w, rd = W.ROOM.d, rh = W.ROOM.h, cols = [];
+      if (type === 'home' || type === 'hut' || type === 'cabin') { homeRoom(m, type, ox, oz, cols); out[type] = { mesh: R.add(m, null, true), cols }; return; }
       const wall = type === 'hotel' ? '#F4E6D8' : type === 'shop' ? '#F2F2F6' : '#E6ECF4', floor = type === 'hotel' ? '#C9A88A' : type === 'shop' ? '#D8D8DE' : '#9AA6B8';
       m.plane(ox - rw / 2, oz - rd / 2, ox + rw / 2, oz + rd / 2, 0.01, floor, MT.TILE);
       m.box(ox, 0, oz - rd / 2, rw, rh, 0.3, wall); m.box(ox - rw / 2, 0, oz, 0.3, rh, rd, wall); m.box(ox + rw / 2, 0, oz, 0.3, rh, rd, wall);
@@ -362,6 +513,13 @@
       // elevator to the roof
       m.box(ox + rw / 2 - 3, 0, oz - rd / 2 + 0.2, 2.4, 3, 0.15, '#C9CED8', MT.CHROME); m.box(ox + rw / 2 - 3, 0, oz - rd / 2 + 0.3, 0.05, 2.9, 0.04, '#55606E'); m.box(ox + rw / 2 - 3, 3.2, oz - rd / 2 + 0.3, 1.2, 0.35, 0.05, '#7CFF9A', 1.0);
       if (type === 'hotel') {
+        for (let x = -9; x < 10; x += 2) for (let z = -6; z < 7; z += 2) if (((x + z) / 2 + 20) % 2 < 1) m.box(ox + x + 1, 0.012, oz + z + 1, 2, 0.004, 2, '#F2EEE6', MT.TILE);
+        m.box(ox, 0.02, oz + 1.5, 9, 0.02, 6, '#7A2A3A', MT.CLOTH); m.box(ox, 0.03, oz + 1.5, 8.2, 0.02, 5.2, '#A83A4A', MT.CLOTH);
+        [[-6, -2], [6, -2], [-6, 4], [6, 4]].forEach((q) => { m.cyl(ox + q[0], 0, oz + q[1], 0.38, 0.38, rh, 14, '#F4F0EA', MT.TILE); m.cyl(ox + q[0], 0, oz + q[1], 0.5, 0.5, 0.3, 14, '#C9A050', MT.CHROME); m.cyl(ox + q[0], rh - 0.35, oz + q[1], 0.5, 0.5, 0.35, 14, '#C9A050', MT.CHROME); cols.push([q[0] - 0.5, q[1] - 0.5, q[0] + 0.5, q[1] + 0.5]); });
+        [[-3, 1.5], [3, 1.5]].forEach((q) => { m.cyl(ox + q[0], rh - 1.4, oz + q[1], 0.02, 0.02, 1.4, 4, '#C9A050'); m.ell(ox + q[0], rh - 1.6, oz + q[1], 0.7, 0.45, 0.7, '#FFE9B0', 1.0, 10); for (let k = 0; k < 8; k++) { const a = k / 8 * 6.28; m.ball(ox + q[0] + Math.cos(a) * 0.8, rh - 1.95, oz + q[1] + Math.sin(a) * 0.8, 0.08, '#FFF6D8', 1.0); } });
+        m.box(ox - 4, 0, oz - rd / 2 + 0.35, 7, 3.2, 0.1, '#5A3A2A'); m.box(ox - 4, 2.0, oz - rd / 2 + 0.42, 3.2, 0.5, 0.05, '#FFD24A', 1.0);
+        [[2, -6.7, '#4FC3F7'], [-9.7, -1, '#FF8A65'], [-9.7, 3, '#B388FF']].forEach((q) => { const sideWall = q[0] < -9; m.box(ox + q[0], 1.6, oz + q[1], sideWall ? 0.06 : 2.2, 1.4, sideWall ? 2.2 : 0.06, '#C9A050'); m.box(ox + q[0] + (sideWall ? 0.04 : 0), 1.75, oz + q[1] + (sideWall ? 0 : 0.04), sideWall ? 0.04 : 1.9, 1.1, sideWall ? 1.9 : 0.04, q[2], MT.FLORAL); });
+        m.box(ox + rw / 2 - 6.5, 0, oz - rd / 2 + 0.2, 2.4, 3, 0.15, '#C9CED8', MT.CHROME); m.box(ox + rw / 2 - 6.5, 3.2, oz - rd / 2 + 0.3, 1.2, 0.35, 0.05, '#FF4FD8', 1.0);
         m.box(ox - 4, 0, oz - 3, 5, 1.1, 1.2, '#8A5A3A'); m.box(ox - 4, 1.1, oz - 3, 5.2, 0.08, 1.4, '#F2EEE6');
         [[3, 1], [3, 3.5], [-6, 2.5]].forEach((q) => { m.box(ox + q[0], 0, oz + q[1], 2.6, 0.45, 1, '#3A6AA8'); m.box(ox + q[0], 0.45, oz + q[1] - 0.4, 2.6, 0.5, 0.2, '#3A6AA8'); cols.push([q[0] - 1.3, q[1] - 0.5, q[0] + 1.3, q[1] + 0.5]); });
         [[-8.5, -5.5], [8.5, 5], [-8.5, 5]].forEach((q) => { m.cyl(ox + q[0], 0, oz + q[1], 0.35, 0.3, 0.6, 10, '#C9A050'); bush(m, ox + q[0], oz + q[1], 0.8); });
@@ -372,12 +530,22 @@
       } else {
         for (let x = -6; x <= 6; x += 4) for (let z = -3; z <= 2; z += 5) { m.box(ox + x, 0, oz + z, 2.2, 0.75, 1.1, '#F2F0F6'); m.box(ox + x, 0.75, oz + z - 0.3, 0.7, 0.45, 0.05, '#1A1A22'); m.box(ox + x, 0, oz + z + 0.8, 0.5, 0.5, 0.5, '#2A2A35'); cols.push([x - 1.1, z - 0.6, x + 1.1, z + 0.6]); }
       }
+      if (type === 'room') {
+        m.box(ox, 0.02, oz, rw - 0.6, 0.02, rd - 0.6, '#B8A898', MT.CLOTH);
+        m.box(ox - 5, 0, oz - 3, 4.4, 0.6, 5, '#F2EEE6'); m.box(ox - 5, 0.6, oz - 3, 4.2, 0.25, 4.8, '#FFFFFF', MT.CLOTH); m.box(ox - 5, 0.85, oz - 1.4, 4.0, 0.06, 2.6, '#3A6AA8', MT.CLOTH); m.box(ox - 5, 0, oz - 5.6, 4.6, 1.6, 0.2, '#6A4A3A');
+        [[-6.2, -5], [-3.8, -5]].forEach((q) => m.ell(ox + q[0], 0.95, oz + q[1] + 0.5, 0.8, 0.18, 0.4, '#FFFFFF', MT.CLOTH, 8)); [[-8, -5], [-2, -5]].forEach((q) => { m.box(ox + q[0], 0, oz + q[1], 0.8, 0.6, 0.6, '#6A4A3A'); m.cyl(ox + q[0], 0.6, oz + q[1], 0.12, 0.2, 0.5, 8, '#C9A050'); m.cyl(ox + q[0], 1.1, oz + q[1], 0.25, 0.15, 0.3, 10, '#FFF0C8', 1.0); });
+        m.box(ox + 3, 1.2, oz - rd / 2 + 0.25, 3.2, 1.8, 0.08, '#111', MT.GLASS); m.box(ox + 3, 0, oz - rd / 2 + 0.5, 3.6, 0.6, 0.6, '#6A4A3A');
+        m.box(ox + rw / 2 - 0.3, 0.9, oz - 1, 0.06, 2.6, 6, '#BFE6FF', 0.35); m.box(ox + rw / 2 - 0.35, 0.8, oz - 1, 0.1, 0.1, 6.2, '#FFFFFF'); m.box(ox + rw / 2 - 0.35, 3.5, oz - 1, 0.1, 0.1, 6.2, '#FFFFFF');
+        m.box(ox + 5, 0, oz + 3, 2.4, 0.45, 1, '#C8342A'); m.box(ox + 5, 0.45, oz + 3.4, 2.4, 0.55, 0.2, '#C8342A'); m.box(ox + 5, 0, oz + 1.3, 1.4, 0.45, 0.8, '#3A2A1A', MT.GLASS);
+        m.box(ox - 8.8, 0, oz + 3, 1.6, 2.4, 2.6, '#7A5A3A'); bush(m, ox + 8.5, oz + 5.5, 0.8);
+        cols.push([-7.2, -5.9, -2.8, -0.5], [-8.5, -5.5, -1.5, -4.4], [1.2, -6.8, 4.8, -6.2], [3.8, 2.4, 6.2, 3.6], [-9.6, 1.7, -8, 4.3]);
+      }
       out[type] = { mesh: R.add(m, null, true), cols };
     });
     return out;
   };
   W.humanMeshes = function (R, o) {
-    o = o || {}; const f = !!o.female, build = BUILDS[o.build || (f ? 'woman' : 'average')], big = o.build === 'big' ? 1.3 : o.build === 'heavy' ? 1.2 : f ? 0.9 : o.build === 'athletic' ? 1.17 : 1.1, tw = f ? 1 : o.build === 'big' ? 1.1 : 1.06;
+    o = o || {}; const f = !!o.female, build = BUILDS[o.build || (f ? 'woman' : 'average')], big = o.build === 'big' ? 1.3 : o.build === 'heavy' ? 1.2 : f ? 0.92 : o.build === 'athletic' ? 1.2 : 1.12, tw = f ? 1.02 : o.build === 'big' ? 1.12 : 1.09;
     const skin = o.skin || '#C98B62', SKc = K.hex(skin), shirt = K.hex(o.shirt || '#FF4F8B'), pants = K.hex(o.pants || '#3E5F8F'), shoes = K.hex(o.shoes || '#F2F2F2'), hair = o.hair || '#1E120A';
     const top = o.top || 'tee', bottom = o.bottom || 'pants', topMat = o.floral ? MT.FLORAL : MT.CLOTH, botMat = o.denim ? MT.DENIM : MT.CLOTH;
     const body = new K.Mesh(), SECT = (y) => { const r = lerpN(build, y); return [r[0] * tw, r[1] * (f ? 1 : 1.03), r[2] * (f ? 1 : 1.03), r[3]]; };
@@ -396,7 +564,7 @@
     if (top === 'open' || top === 'tee' || top === 'shirt') { [-1, 1].forEach((sd) => body.box(sd * 0.055, 0.535, 0.075, 0.07, 0.05, 0.012, top === 'tee' ? o.shirt : o.collar || o.shirt, MT.CLOTH, [0.55, 0, sd * 0.7])); }
     if (bottom === 'dress') body.cyl(0, -0.62, 0.005, 0.27, 0.165, 0.64, 18, o.shirt, topMat);
     body.box(0, 0.015, SECT(0.015)[1] + 0.003, 0.05, 0.035, 0.008, '#C9A050', MT.CHROME);
-    const hy = 0.76; sculptHead(body, Object.assign({}, o, { female: f }), hy, skin, hair);
+    const hy = 0.745; sculptHead(body, Object.assign({}, o, { female: f }), hy, skin, hair);
     // legs
     const legR = (t) => lerpN(f ? [[0, 0.088, 0.09, 0], [0.12, 0.08, 0.084, 0.004], [0.55, 0.06, 0.064, 0.005], [0.97, 0.045, 0.05, 0.002]] : [[0, 0.09, 0.092, 0], [0.15, 0.084, 0.088, 0.005], [0.55, 0.066, 0.07, 0.006], [0.97, 0.05, 0.054, 0.002]], t).map((v, i) => i < 2 ? v * big : v);
     const shinR = (t) => lerpN(f ? [[0, 0.045, 0.048, 0], [0.2, 0.05, 0.056, -0.01], [0.45, 0.042, 0.046, -0.006], [0.85, 0.027, 0.03, 0], [1, 0.026, 0.03, 0]] : [[0, 0.05, 0.052, 0], [0.22, 0.058, 0.064, -0.012], [0.45, 0.05, 0.054, -0.008], [0.85, 0.032, 0.035, 0], [1, 0.03, 0.034, 0]], t).map((v, i) => i < 2 ? v * big : v);

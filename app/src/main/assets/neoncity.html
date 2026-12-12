@@ -8,7 +8,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0B0618;font-family:
 canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #stage{position:fixed;inset:0}
 .glass{background:linear-gradient(180deg,rgba(40,20,80,.6),rgba(12,6,34,.6));border:1px solid rgba(255,255,255,.28);box-shadow:0 6px 18px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.3)}
-.mapw{position:fixed;left:max(14px,env(safe-area-inset-left));top:12px;width:124px;height:124px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 3px #FF4FD8,0 8px 20px rgba(0,0,0,.5);overflow:hidden;pointer-events:none}
+.mapw{position:fixed;left:max(14px,env(safe-area-inset-left));top:12px;width:124px;height:124px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 3px #FF4FD8,0 8px 20px rgba(0,0,0,.5);overflow:hidden;pointer-events:auto;z-index:4}
 .mapw canvas{width:118px;height:118px;display:block}
 #back{position:fixed;left:max(150px,calc(env(safe-area-inset-left) + 140px));top:14px;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;border:0}
 .mission{position:fixed;left:50%;top:12px;transform:translateX(-50%);border-radius:14px;padding:6px 16px;text-align:center;max-width:44vw;pointer-events:none}
@@ -111,6 +111,7 @@ body.menu .btn,body.menu .dbtn,body.menu #joy,body.menu .mission,body.menu #cros
 #bigMapW .bmt{position:absolute;left:max(16px,env(safe-area-inset-left));top:12px;color:#fff;font-weight:900;font-size:16px;text-shadow:0 2px 0 #000}
 #bCam{left:calc(max(26px,env(safe-area-inset-left)) + 212px)!important;bottom:54px!important}
 body.driving #heroSw,body.driving #bPhone{display:none!important}
+#bFire2{left:calc(max(14px,env(safe-area-inset-left)) + 196px);bottom:118px;width:68px;height:68px;background:radial-gradient(circle at 40% 30%,#FF8A9A,#E8283C 60%,#8A0A18);box-shadow:0 0 16px rgba(255,40,60,.5);border:2px solid rgba(255,255,255,.8)}
 [hidden]{display:none!important}
 </style></head>
 <body>
@@ -136,6 +137,7 @@ body.driving #heroSw,body.driving #bPhone{display:none!important}
 </div>
 <div id="joy" class="glass"><div id="knob"></div></div>
 <button id="bJump" class="btn glass">JUMP</button>
+<button id="bFire2" class="btn" aria-label="Fire (left)"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg></button>
 <button id="bFire" class="btn" aria-label="Fire"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg></button>
 <button id="bAct" class="btn">GET IN</button>
 <button id="bAim" class="btn glass">AIM</button>
@@ -191,6 +193,7 @@ body.driving #heroSw,body.driving #bPhone{display:none!important}
 <div id="err" hidden>This phone does not support 3D (WebGL2). Please update Android System WebView from Play Store.</div>
 <script src="3d/km3d.js"></script>
 <script src="3d/city.js"></script>
+<script src="3d/world2.js"></script>
 <script src="3d/sound.js"></script>
 <script src="3d/play.js"></script>
 </body></html>

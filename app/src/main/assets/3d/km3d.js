@@ -226,7 +226,7 @@
     const visible = (m) => {
       if (!m.box) return true; const cx = (m.box[0] + m.box[2]) / 2, cz = (m.box[1] + m.box[3]) / 2, rad = Math.hypot(m.box[2] - m.box[0], m.box[3] - m.box[1]) / 2;
       const dx = cx - cam.eye[0], dz = cz - cam.eye[2], dist = Math.hypot(dx, dz);
-      if (dist - rad > far) return false; if (dist > rad && (dx * fw[0] + dz * fw[2]) / dist < -0.35 && dist - rad > 8) return false; return true;
+      if (dist - rad > (m.box[4] || far)) return false; if (dist > rad && (dx * fw[0] + dz * fw[2]) / dist < -0.35 && dist - rad > 8) return false; return true;
     };
     // --- shadow pass, centred in front of the camera
     let lvp = null;
@@ -256,7 +256,7 @@
     gl.uniformMatrix4fv(mp.u.lvp, false, lvp || IDENT); gl.uniform1f(mp.u.useShadow, lvp ? 1 : 0);
     if (this.sm) { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.sm.t); gl.uniform1i(mp.u.sm, 2); gl.uniform1f(mp.u.smTexel, 1 / this.sm.size); gl.activeTexture(gl.TEXTURE0); }
     ['sunDir', 'sunCol', 'skyCol', 'gndCol', 'fogCol', 'horizon', 'top', 'mid', 'low'].forEach((k) => { if (mp.u[k]) gl.uniform3fv(mp.u[k], e[k]); });
-    gl.uniform3fv(mp.u.camPos, cam.eye); gl.uniform1f(mp.u.fogD, e.fogD); if (mp.u.night) gl.uniform1f(mp.u.night, e.night == null ? 0.5 : e.night); if (mp.u.wet) gl.uniform1f(mp.u.wet, e.wet || 0); gl.uniform1f(mp.u.time, time || 0);
+    gl.uniform3fv(mp.u.camPos, cam.eye); gl.uniform1f(mp.u.fogD, e.fogD * (cam.fogK || 1)); if (mp.u.night) gl.uniform1f(mp.u.night, e.night == null ? 0.5 : e.night); if (mp.u.wet) gl.uniform1f(mp.u.wet, e.wet || 0); gl.uniform1f(mp.u.time, time || 0);
     this.meshes.forEach((m) => { if (!visible(m)) return; gl.bindVertexArray(m.vao); gl.drawArrays(gl.TRIANGLES, 0, m.n); });
     if (dyn) dyn.forEach((d) => { gl.uniformMatrix4fv(mp.u.model, false, d.M); gl.bindVertexArray(d.m.vao); gl.drawArrays(gl.TRIANGLES, 0, d.m.n); });
     gl.uniformMatrix4fv(mp.u.model, false, IDENT); gl.bindVertexArray(null); gl.disable(gl.DEPTH_TEST);
