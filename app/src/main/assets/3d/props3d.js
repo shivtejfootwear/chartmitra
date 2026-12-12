@@ -1,11 +1,11 @@
 // Static models (user's GLB cars, planter + Kenney Road Block Kit trees/rocks), baked to vertex colours by tools/build_assets2.py.
 (function () {
-  const A = (window.KM_ASSETS || {}).props || {}, cache = {}, K = window.KM3D;
+  const KA = window.KM_ASSETS || {}, A = Object.assign({}, KA.props || {}, KA.props2 || {}, KA.props3 || {}), cache = {}, K = window.KM3D, objCache = new WeakMap();
   const b64 = (s, T) => { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new T(u.buffer); };
   function dec(n) {
-    if (cache[n]) return cache[n]; const a = A[n]; if (!a) return null;
+    if (typeof n === 'object') { if (objCache.has(n)) return objCache.get(n); } else if (cache[n]) return cache[n]; const a = typeof n === 'object' ? n : A[n]; if (!a) return null;
     const q = b64(a.p, Uint16Array), P = new Float32Array(q.length); for (let i = 0; i < q.length; i++) { const k = i % 3; P[i] = a.lo[k] + q[i] / 65535 * (a.hi[k] - a.lo[k]); }
-    return (cache[n] = { P, N: b64(a.n, Int8Array), c: b64(a.c, a.c16 ? Uint16Array : Uint8Array), pal: a.pal, paint: a.paint || [], size: a.size });
+    const d = { P, N: b64(a.n, Int8Array), c: b64(a.c, a.c16 ? Uint16Array : Uint8Array), pal: a.pal, paint: a.paint || [], size: a.size }; if (typeof n === 'object') objCache.set(n, d); else cache[n] = d; return d;
   }
   const NP = { has: (n) => !!A[n], size: (n) => (A[n] || {}).size };
   // append model n into K.Mesh m at (x,y,z), turned by yaw (model +z -> fwd(yaw)), uniform scale s, optional paint colour [r,g,b]
@@ -18,4 +18,14 @@
   };
   NP.mesh = function (R, n, paint, dynamic) { const m = new K.Mesh(); if (!NP.into(m, n, 0, 0, 0, 0, 1, paint)) return null; return R.add(m, null, dynamic !== false); };
   window.NCProps = NP;
+  // ---------- vehicles: body + separately spinning/steering wheels ----------
+  const VA = KA.vehicles || {}, kitCache = {};
+  const VH = { list: Object.keys(VA), has: (k) => !!VA[k] };
+  VH.kit = function (R, key, paint) {
+    const a = VA[key]; if (!a) return null; const pk = paint ? paint.map((x) => x.toFixed(2)).join(',') : 'def', ck = key + '|' + pk; if (kitCache[ck]) return kitCache[ck];
+    const col = paint || a.def, bm = new K.Mesh(); NP.into(bm, a.body, 0, 0, 0, 0, 1, col);
+    const wheels = a.wheels.map((w) => { const wk = key + '|w|' + w.c.join(','); if (!kitCache[wk]) { const m = new K.Mesh(); NP.into(m, w.m, 0, 0, 0, 0, 1); kitCache[wk] = R.add(m, null, true); } return { m: kitCache[wk], c: w.c, f: w.f, r: w.r }; });
+    return (kitCache[ck] = { isKit: true, key, body: R.add(bm, null, true), wheels, size: a.size, hl: a.size[2] / 2, hw: a.size[0] / 2 * 0.92, police: key.indexOf('police') === 0, flash: /police|ambulance|firetruck/.test(key) });
+  };
+  window.NCVeh = VH;
 })();

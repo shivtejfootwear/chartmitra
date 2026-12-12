@@ -138,7 +138,7 @@ body.driving #heroSw,body.driving #bPhone{display:none!important}
 <div class="srow"><span>AIM SENSITIVITY</span><input id="sAim" type="range" min="40" max="200" value="100"></div>
 <div class="srow"><span>AIM ASSIST</span><div class="seg" id="sAssist"><i>OFF</i><i>ON</i></div></div>
 <div class="srow"><span>AUTO SMOOTH (stops heating)</span><div class="seg" id="sAuto"><i>OFF</i><i>ON</i></div></div>
-<button id="sClose" class="sbtn">DONE</button></div></div>
+<div style="font-size:10px;opacity:.7;line-height:1.35;margin:6px 0">Credits: vehicles "Free Low Poly Vehicles Pack" by RgsDev (CC BY 4.0) · F-16 by Jeyhun1985 (CC BY 4.0) · guns: RetroFleshed Arsenal 128 · Kenney.nl, Quaternius, KinemIQ, ambientCG (CC0)</div><button id="sClose" class="sbtn">DONE</button></div></div>
 <button id="back" class="glass" aria-label="Back to Khel Mela"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M15 18l-6-6 6-6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <div class="mission glass"><small>MISSION</small><b id="mText"></b></div>
 <div class="tr fadeHud" id="trHud">
@@ -182,6 +182,7 @@ body.driving #heroSw,body.driving #bPhone{display:none!important}
     <button class="app" data-v="vMis"><i style="background:linear-gradient(160deg,#FFE27A,#FF9A1F)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><path d="M5 21V4h11l-2 4 2 4H5"/></svg></i>MISSIONS</button>
     <button class="app" data-v="vFeed"><i style="background:linear-gradient(160deg,#FF8AD8,#C82A9A)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="#fff"/></svg></i>BUZZ</button>
     <button class="app" data-v="vTaxi"><i style="background:linear-gradient(160deg,#FFE14F,#E0A010)"><svg width="24" height="24" viewBox="0 0 24 24" fill="#2A1A00"><path d="M5 11l2-5h10l2 5v7h-2v-2H7v2H5z"/><circle cx="8" cy="13.5" r="1.2" fill="#FFE14F"/><circle cx="16" cy="13.5" r="1.2" fill="#FFE14F"/></svg></i>TAXI</button>
+    <button class="app" data-v="vGar"><i style="background:linear-gradient(160deg,#FF9A8A,#D8342A)"><svg width="24" height="24" viewBox="0 0 24 24" fill="#fff"><path d="M3 10l9-6 9 6v10h-3v-7H6v7H3z"/><rect x="7" y="14" width="10" height="2"/><rect x="7" y="17" width="10" height="2"/></svg></i>GARAGE</button>
     <button class="app" data-v="ward"><i style="background:linear-gradient(160deg,#7CFFE0,#16B89A)"><svg width="24" height="24" viewBox="0 0 24 24" fill="#fff"><path d="M8 3l4 2 4-2 5 4-3 3-2-1v12H8V9L6 10 3 7z"/></svg></i>WARDROBE</button>
     <button class="app" data-v="vSet"><i style="background:linear-gradient(160deg,#B0B0C8,#5A5A78)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13"/></svg></i>SOUND</button>
   </div>
@@ -189,6 +190,7 @@ body.driving #heroSw,body.driving #bPhone{display:none!important}
   <div class="view" id="vMis"><div class="vh"><button data-back>‹</button>MISSIONS</div><div class="vb" id="misList"></div></div>
   <div class="view" id="vFeed"><div class="vh"><button data-back>‹</button>BUZZ</div><div class="vb" id="feed"></div></div>
   <div class="view" id="vTaxi"><div class="vh"><button data-back>‹</button>TAXI · $20 A RIDE</div><div class="vb" id="taxi"></div></div>
+  <div class="view" id="vGar"><div class="vh"><button data-back>‹</button>GARAGE · FREE</div><div class="vb" id="garList"></div></div>
   <div class="view" id="vSet"><div class="vh"><button data-back>‹</button>SOUND</div><div class="vb"><button class="dest" id="sndTog">Sound <span id="sndState">ON</span></button></div></div>
   <button id="phClose" aria-label="Close phone"></button>
 </div></div>
@@ -217,7 +219,13 @@ body.driving #heroSw,body.driving #bPhone{display:none!important}
 <script src="3d/models/female.js"></script>
 <script src="3d/models/animals.js"></script>
 <script src="3d/models/props.js"></script>
+<script src="3d/models/props2.js"></script>
+<script src="3d/models/vehicles.js"></script>
+<script src="3d/models/roadtex.js"></script>
+<script src="3d/models/sounds.js"></script>
+<script src="3d/models/guns.js"></script>
 <script src="3d/props3d.js"></script>
+<script src="3d/roads3d.js"></script>
 <script src="3d/city.js"></script>
 <script src="3d/world2.js"></script>
 <script src="3d/world3.js"></script>

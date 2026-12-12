@@ -17,3 +17,15 @@ Build script: tools/build_models.py
 Kenney "Road Block Kit" 2.0 (www.kenney.nl) - CC0 1.0 Public Domain. Used: tree, tree-pine, tree-tall, tree-forest, tree-forest-pine, rocks, rocks-large, rocks-grey, rocks-grey-large (baked to vertex colours in props.js).
 Provided by the app owner (licence as supplied by him): sheep, ram, goat, kid-goat, dairy-cow (animated, animals.js); red-sports-car-v2 and make-a-new-3d-v1 (cars, props.js); monstera-concrete-pot (planter, props.js).
 Build script: tools/build_assets2.py
+
+--- Added 13 Dec 2026 ---
+"Free Low Poly Vehicles Pack" by RgsDev (https://sketchfab.com/rgsdev) - CC BY 4.0. 21 vehicles in vehicles.js (wheels separated, scaled per vehicle).
+"F-16CM PoBIT with GBU-39 SDB" by Jeyhun1985 (https://sketchfab.com/Jeyhun1985) - CC BY 4.0. Simplified, parked at the airport (props2.js).
+RetroFleshed Arsenal 128 (Marc Macbain / RetroFleshed) - royalty-free licence, embedded in the game only. Glock 17, AK-47, AWM in guns.js.
+KinemIQ Free Animation Pack (Quaternius Universal Animation Library) - CC0. 15 clips added to male.js / female.js.
+Kenney City Kit (Commercial) 2.1 - CC0. Downtown buildings (props2.js).
+Kenney RPG Audio - CC0. Footsteps, doors, coins, cloth (sounds.js).
+ambientCG Road001 - CC0. Road texture (roadtex.js).
+Car engine recording (XiiiSamples) - provided by the owner (sounds.js).
+Owner's own car models: saloon (ghly-realistic-v1), coupe (red-sports-car-v2), estate (make-a-new-3d-v1).
+Build scripts: tools/build_assets3.py (vehicles, jet, buildings, road, sounds), tools/build_guns.py, tools/build_anims.py

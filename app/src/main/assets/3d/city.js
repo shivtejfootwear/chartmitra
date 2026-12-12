@@ -78,6 +78,12 @@
     rooftop(m, cx, cz - d * 0.15, w, d * 0.6, h + 2.2);
     W.colliders.push([cx - w / 2, cz - d / 2, cx + w / 2, cz + d / 2]); record(m, 'hotel', cx, cz, w, d, h, [[cx - w * 0.35, cz - d * 0.35, cx + w * 0.35, cz + d * 0.35, h + 2.2], [cx - w * 0.225, cz - d * 0.225, cx + w * 0.225, cz + d * 0.225, h + 3.8]]); W.bldgs[W.bldgs.length - 1].col = W.colliders[W.colliders.length - 1];
   }
+  // Kenney City Kit (Commercial) building scaled to the lot, with a collision box
+  function kenney(m, cx, cz, w, d, tall) {
+    const list = tall ? ['k_skyscraper_a', 'k_skyscraper_b', 'k_skyscraper_c', 'k_skyscraper_d', 'k_skyscraper_e', 'k_l', 'k_m', 'k_n'] : ['k_a', 'k_b', 'k_c', 'k_d', 'k_e', 'k_f', 'k_g', 'k_h', 'k_i', 'k_j', 'k_k'];
+    const nm = pick(list), sz = NCProps.size(nm); if (!sz) return false; const s = Math.min(w / sz[0], d / sz[2]) * 0.94; if (sz[1] * s < 6) return false;
+    NCProps.into(m, nm, cx, 0.16, cz, rnd() < 0.5 ? 0 : Math.PI, s); W.colliders.push([cx - sz[0] * s / 2, cz - sz[2] * s / 2, cx + sz[0] * s / 2, cz + sz[2] * s / 2]); return true;
+  }
   function tower(m, cx, cz, w, d, h) {
     const tint = pick(['#7FA8FF', '#9FE0FF', '#C9A8FF', '#7FFFD8']);
     m.box(cx, 0, cz, w, 4, d, '#E8E4F0', MT.FACADE); m.box(cx, 4, cz, w - 0.4, h - 4, d - 0.4, tint, MT.GLASS);
@@ -223,7 +229,8 @@
     const cols = W.XR.concat([W.OCEAN_X]);
     cols.forEach((x) => { for (let z = W.ZR[0]; z < W.ZR[W.ZR.length - 1]; z += 8) { if (W.ZR.some((r) => Math.abs(z - r) < 9)) continue; mark(x - 0.15, z, 0.14, 3.2); mark(x + 0.15, z, 0.14, 3.2); } mark(x - 5.4, (ZA + ZB) / 2, 0.14, ZB - ZA, '#F2F2F2'); mark(x + 5.4, (ZA + ZB) / 2, 0.14, ZB - ZA, '#F2F2F2'); });
     W.ZR.forEach((z) => { for (let x = W.XR[0]; x < W.OCEAN_X; x += 8) { if (cols.some((c) => Math.abs(x - c) < 9)) continue; mark(x, z - 0.15, 3.2, 0.14); mark(x, z + 0.15, 3.2, 0.14); } });
-    cols.forEach((x) => W.ZR.forEach((z) => { for (let k = -4.2; k <= 4.2; k += 1.2) { mark(x + k, z + 7.5, 0.6, 2.4, '#F2F2F2'); mark(x + k, z - 7.5, 0.6, 2.4, '#F2F2F2'); mark(x + 7.5, z + k, 2.4, 0.6, '#F2F2F2'); mark(x - 7.5, z + k, 2.4, 0.6, '#F2F2F2'); } }));
+    const zeb = (x, z, w, d, c) => g.box(x, 0.042, z, w, 0.004, d, c, 0.06);
+    cols.forEach((x) => W.ZR.forEach((z) => { for (let k = -4.2; k <= 4.2; k += 1.2) { zeb(x + k, z + 7.5, 0.6, 2.4, '#F2F2F2'); zeb(x + k, z - 7.5, 0.6, 2.4, '#F2F2F2'); zeb(x + 7.5, z + k, 2.4, 0.6, '#F2F2F2'); zeb(x - 7.5, z + k, 2.4, 0.6, '#F2F2F2'); } }));
     R.add(g);
     const br = new K.Mesh();
     br.box(200, -0.7, 0, 124, 0.7, 14, '#D9D2E8'); br.plane(138, -6, 262, 6, 0.01, '#2E2C3A', MT.ROAD);
@@ -249,7 +256,8 @@
         const bx0 = splitX ? x0 + (x1 - x0) * a + 1 : x0 + 1, bx1 = splitX ? x0 + (x1 - x0) * b - 1 : x1 - 1;
         const bz0 = splitX ? z0 + 1 : z0 + (z1 - z0) * a + 1, bz1 = splitX ? z1 - 1 : z0 + (z1 - z0) * b - 1;
         const cx = (bx0 + bx1) / 2, cz = (bz0 + bz1) / 2, w = bx1 - bx0, d = bz1 - bz0, r = rnd();
-        if (tall && r < 0.45) tower(m, cx, cz, w, d, 30 + rnd() * 45);
+        if (window.NCProps && r >= 0.62 && kenney(m, cx, cz, w, d, tall)) { /* Kenney City Kit building */ }
+        else if (tall && r < 0.45) tower(m, cx, cz, w, d, 30 + rnd() * 45);
         else if (r < 0.3) shops(m, cx, cz, w, d);
         else hotel(m, cx, cz, w, d, (tall ? 18 : 10) + rnd() * (tall ? 30 : 16));
       }

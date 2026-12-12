@@ -19,8 +19,16 @@
     S.eng = [['sawtooth', 1], ['sawtooth', 1.01], ['square', 0.5]].map((o) => { const os = ac.createOscillator(); os.type = o[0]; os.frequency.value = 50; os.connect(ef); os.start(); return { os, k: o[1] }; });
     S.engF = ef; S.engG = eg;
     S.siren = (() => { const os = ac.createOscillator(); os.type = 'triangle'; const g = ac.createGain(); g.gain.value = 0; os.connect(g); g.connect(master); os.start(); return { os, g }; })();
-    S.ready = true;
+    S.ready = true; loadSamples();
   };
+  // ---------- recorded samples (engine recording + Kenney RPG Audio CC0), decoded from embedded data ----------
+  const SB = {};
+  function loadSamples() { const A = (window.KM_ASSETS || {}).sounds; if (!A) return; Object.keys(A).forEach((k) => { try { const bin = atob(A[k].split(',')[1]), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    ac.decodeAudioData(u.buffer, (buf) => { SB[k] = buf; if (k === 'engine') { const src = ac.createBufferSource(); src.buffer = buf; src.loop = true; const g = ac.createGain(); g.gain.value = 0; const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 4000; src.connect(f); f.connect(g); g.connect(master); src.start(); S.engS = { src, g, f }; } }, () => {}); } catch (e) {} }); }
+  function play(k, vol, rate) { const b = SB[k]; if (!b || !S.ready) return false; const s = ac.createBufferSource(); s.buffer = b; s.playbackRate.value = rate || 1; const g = ac.createGain(); g.gain.value = vol; s.connect(g); g.connect(master); s.start(); return true; }
+  S.sample = play;
+  S.door = function (open, car) { if (!S.ready) return; if (car) play('metalLatch', 0.7, 0.8); else play(open ? (Math.random() < 0.5 ? 'doorOpen_1' : 'doorOpen_2') : (Math.random() < 0.5 ? 'doorClose_1' : 'doorClose_2'), 0.7); };
+  S.cloth = function () { play('cloth1', 0.6); };
   const now = () => ac.currentTime;
   function burst(dur, type, freq, q, vol, attack, rate) {
     const src = ac.createBufferSource(); src.buffer = noiseBuf; src.playbackRate.value = rate || 1; const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
@@ -30,6 +38,7 @@
   function thump(freq, dur, vol) { const os = ac.createOscillator(), g = ac.createGain(), t = now(); os.type = 'sine'; os.frequency.setValueAtTime(freq, t); os.frequency.exponentialRampToValueAtTime(freq * 0.35, t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur); os.connect(g); g.connect(master); os.start(t); os.stop(t + dur + 0.05); }
   S.step = function (surface, run) {
     if (!S.ready) return; const v = run ? 1.25 : 1;
+    if (surface !== 'sand' && surface !== 'water' && play('step' + Math.floor(Math.random() * 10), (surface === 'grass' ? 0.32 : 0.48) * v, 0.92 + Math.random() * 0.16)) return;
     if (surface === 'sand') { burst(0.22, 'lowpass', 1100, 0.6, 0.22 * v, 0.03, 0.8); }
     else if (surface === 'water') { burst(0.3, 'bandpass', 700, 1, 0.25 * v, 0.02, 0.7); }
     else if (surface === 'grass') { burst(0.14, 'bandpass', 1600, 0.8, 0.14 * v, 0.01); }
@@ -68,14 +77,15 @@
     const f = base + sp * (st.veh === 'bike' ? 3.2 : 2.2) + gear * 25 + (st.gas ? 12 : 0);
     S.eng.forEach((e) => e.os.frequency.setTargetAtTime(f * e.k, t, 0.06));
     S.engF.frequency.setTargetAtTime(350 + sp * 22 + (st.gas ? 500 : 0), t, 0.08);
-    S.engG.gain.setTargetAtTime(st.veh ? 0.07 + (st.gas ? 0.05 : 0) : 0, t, 0.1);
+    const car = st.veh === 'car' && S.engS; S.engG.gain.setTargetAtTime(st.veh ? (car ? 0.018 : 0.07 + (st.gas ? 0.05 : 0)) : 0, t, 0.1);
+    if (S.engS) { S.engS.g.gain.setTargetAtTime(car ? 0.3 + (st.gas ? 0.18 : 0) : 0, t, 0.12); S.engS.src.playbackRate.setTargetAtTime(0.72 + Math.min(1.3, sp / 30) + gear * 0.18 + (st.gas ? 0.06 : 0), t, 0.08); S.engS.f.frequency.setTargetAtTime(1800 + sp * 120 + (st.gas ? 1500 : 0), t, 0.1); }
     const sir = st.siren || 0; S.siren.g.gain.setTargetAtTime(sir * 0.06, t, 0.3); S.siren.os.frequency.setTargetAtTime(700 + 260 * Math.sign(Math.sin(t * 5)), t, 0.03);
   };
 
   // ---------- punches, cash, animals, jets ----------
   S.whoosh = function () { if (S.ready) burst(0.18, 'bandpass', 900, 1.2, 0.16, 0.03); };
   S.punch = function () { if (!S.ready) return; thump(120, 0.18, 0.7); burst(0.09, 'lowpass', 1300, 0.8, 0.45, 0.002); };
-  S.cash = function () { if (!S.ready) return; [1318, 1760].forEach((f, i) => { const os = ac.createOscillator(), g = ac.createGain(), t = now() + i * 0.07; os.type = 'square'; os.frequency.value = f; g.gain.setValueAtTime(0.07, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.15); os.connect(g); g.connect(master); os.start(t); os.stop(t + 0.17); }); };
+  S.cash = function () { if (!S.ready) return; play('handleCoins', 0.55); [1318, 1760].forEach((f, i) => { const os = ac.createOscillator(), g = ac.createGain(), t = now() + i * 0.07; os.type = 'square'; os.frequency.value = f; g.gain.setValueAtTime(0.07, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.15); os.connect(g); g.connect(master); os.start(t); os.stop(t + 0.17); }); };
   S.animal = function (kind, mood, dist) {
     if (!S.ready) return; const v = Math.min(1, 1.2 / (1 + (dist || 0) / 10)) * (mood ? 1 : 0.55), t = now(), k = mood === 2 ? 1.6 : mood === 1 ? 1.15 : 1;
     const voice = (f0, f1, dur, vib, vibR, bright) => { const os = ac.createOscillator(), g = ac.createGain(), fl = ac.createBiquadFilter(), l = ac.createOscillator(), lg = ac.createGain(); os.type = 'sawtooth'; os.frequency.setValueAtTime(f0, t); os.frequency.linearRampToValueAtTime(f1, t + dur);
