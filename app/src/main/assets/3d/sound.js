@@ -1,0 +1,72 @@
+// Neon City sound: everything synthesized with WebAudio (no sound files).
+// Ocean waves by distance to water, sand/road footsteps, car/bike/boat engines, gunshots, horn, siren, city hum.
+(function () {
+  const S = { ready: false, on: true };
+  let ac, master, noiseBuf;
+  function noise(sec) { const b = ac.createBuffer(1, ac.sampleRate * sec, ac.sampleRate), d = b.getChannelData(0); let br = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; br = (br + 0.02 * w) / 1.02; d[i] = w * 0.5 + br * 3.5; } return b; }
+  function loopNoise(type, freq, q) { const src = ac.createBufferSource(); src.buffer = noiseBuf; src.loop = true; const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q || 0.7; const g = ac.createGain(); g.gain.value = 0; src.connect(f); f.connect(g); g.connect(master); src.start(); return { f, g }; }
+  S.setOn = function (on) { S.on = on; if (master) master.gain.setTargetAtTime(on ? 0.8 : 0, ac.currentTime, 0.05); };
+  S.init = function () {
+    if (S.ready) { if (ac.state === 'suspended') ac.resume(); return; }
+    try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+    master = ac.createGain(); master.gain.value = 0.8; const comp = ac.createDynamicsCompressor(); master.connect(comp); comp.connect(ac.destination);
+    noiseBuf = noise(3);
+    S.waves = loopNoise('lowpass', 420, 0.5); S.foam = loopNoise('highpass', 2400, 0.5);
+    S.city = loopNoise('bandpass', 260, 0.6); S.wind = loopNoise('bandpass', 700, 0.4);
+    S.water = loopNoise('lowpass', 900, 0.8);
+    // engine: two detuned saws + square sub through a lowpass
+    const ef = ac.createBiquadFilter(); ef.type = 'lowpass'; ef.frequency.value = 600; ef.Q.value = 3; const eg = ac.createGain(); eg.gain.value = 0; ef.connect(eg); eg.connect(master);
+    S.eng = [['sawtooth', 1], ['sawtooth', 1.01], ['square', 0.5]].map((o) => { const os = ac.createOscillator(); os.type = o[0]; os.frequency.value = 50; os.connect(ef); os.start(); return { os, k: o[1] }; });
+    S.engF = ef; S.engG = eg;
+    S.siren = (() => { const os = ac.createOscillator(); os.type = 'triangle'; const g = ac.createGain(); g.gain.value = 0; os.connect(g); g.connect(master); os.start(); return { os, g }; })();
+    S.ready = true;
+  };
+  const now = () => ac.currentTime;
+  function burst(dur, type, freq, q, vol, attack, rate) {
+    const src = ac.createBufferSource(); src.buffer = noiseBuf; src.playbackRate.value = rate || 1; const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+    const g = ac.createGain(), t = now(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + (attack || 0.004)); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+    src.connect(f); f.connect(g); g.connect(master); src.start(t, Math.random() * 2); src.stop(t + dur + 0.05); return g;
+  }
+  function thump(freq, dur, vol) { const os = ac.createOscillator(), g = ac.createGain(), t = now(); os.type = 'sine'; os.frequency.setValueAtTime(freq, t); os.frequency.exponentialRampToValueAtTime(freq * 0.35, t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur); os.connect(g); g.connect(master); os.start(t); os.stop(t + dur + 0.05); }
+  S.step = function (surface, run) {
+    if (!S.ready) return; const v = run ? 1.25 : 1;
+    if (surface === 'sand') { burst(0.22, 'lowpass', 1100, 0.6, 0.22 * v, 0.03, 0.8); }
+    else if (surface === 'water') { burst(0.3, 'bandpass', 700, 1, 0.25 * v, 0.02, 0.7); }
+    else if (surface === 'grass') { burst(0.14, 'bandpass', 1600, 0.8, 0.14 * v, 0.01); }
+    else { burst(0.08, 'bandpass', 2400, 1.4, 0.2 * v, 0.002); thump(140, 0.07, 0.25 * v); }
+  };
+  S.shot = function (id, dist) {
+    if (!S.ready) return; const fall = 1 / (1 + (dist || 0) / 25);
+    if (id === 'sniper') { burst(0.9, 'lowpass', 2600, 0.7, 1.0 * fall, 0.002); thump(90, 0.45, 0.9 * fall); setTimeout(() => S.ready && burst(0.8, 'lowpass', 900, 0.6, 0.18 * fall, 0.05), 260); }
+    else if (id === 'rifle') { burst(0.2, 'bandpass', 1500, 0.8, 0.75 * fall, 0.002); thump(110, 0.14, 0.6 * fall); }
+    else { burst(0.28, 'bandpass', 1900, 0.9, 0.7 * fall, 0.002); thump(160, 0.16, 0.5 * fall); }
+  };
+  S.horn = function () { if (!S.ready) return; const t = now(); [392, 494].forEach((f) => { const os = ac.createOscillator(), g = ac.createGain(), lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1800; os.type = 'square'; os.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.12, t + 0.02); g.gain.setValueAtTime(0.12, t + 0.4); g.gain.linearRampToValueAtTime(0, t + 0.48); os.connect(lp); lp.connect(g); g.connect(master); os.start(t); os.stop(t + 0.5); }); };
+  S.splash = function () { if (S.ready) burst(0.7, 'lowpass', 1400, 0.5, 0.5, 0.01, 0.6); };
+  S.crash = function (v) { if (S.ready) { burst(0.5, 'lowpass', 1800, 0.5, Math.min(1, v), 0.002); thump(70, 0.3, Math.min(1, v)); } };
+  S.flesh = function (fem, dist) {
+    if (!S.ready) return; const fall = 1 / (1 + (dist || 0) / 20); burst(0.14, 'lowpass', 700, 1, 0.7 * fall, 0.002); thump(85, 0.14, 0.6 * fall);
+    const t = now() + 0.05, os = ac.createOscillator(), bp = ac.createBiquadFilter(), g = ac.createGain(), f0 = fem ? 330 : 145;
+    os.type = 'sawtooth'; os.frequency.setValueAtTime(f0 * 1.15, t); os.frequency.exponentialRampToValueAtTime(f0 * 0.62, t + 0.38);
+    bp.type = 'bandpass'; bp.frequency.value = fem ? 1100 : 750; bp.Q.value = 2.2; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.22 * fall, t + 0.03); g.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
+    os.connect(bp); bp.connect(g); g.connect(master); os.start(t); os.stop(t + 0.45);
+  };
+  S.hit = function () { if (S.ready) burst(0.08, 'highpass', 3000, 1, 0.25, 0.002); };
+  // called every frame with the world state around the listener
+  S.update = function (st) {
+    if (!S.ready) return; const t = now(), k = 0.15;
+    const sea = Math.max(0, 1 - st.shore / 45), swell = 0.55 + 0.45 * Math.sin(t * 0.55) * Math.sin(t * 0.23 + 1);
+    S.waves.g.gain.setTargetAtTime(sea * (0.35 + 0.45 * swell), t, k); S.foam.g.gain.setTargetAtTime(sea * sea * 0.12 * swell * swell, t, k);
+    S.waves.f.frequency.setTargetAtTime(300 + swell * 380, t, k);
+    S.city.g.gain.setTargetAtTime(st.land ? 0.07 * (1 - sea * 0.7) : 0.01, t, 0.5);
+    S.wind.g.gain.setTargetAtTime(0.02 + (st.veh ? Math.min(0.12, Math.abs(st.speed) / 250) : 0), t, 0.3);
+    S.water.g.gain.setTargetAtTime(st.veh === 'boat' ? 0.1 + Math.abs(st.speed) / 80 : st.swim ? 0.12 : 0, t, 0.2);
+    const sp = Math.abs(st.speed || 0), base = st.veh === 'bike' ? 70 : st.veh === 'boat' ? 38 : 45, gear = st.veh === 'boat' ? sp / 22 : (sp % 9) / 9;
+    const f = base + sp * (st.veh === 'bike' ? 3.2 : 2.2) + gear * 25 + (st.gas ? 12 : 0);
+    S.eng.forEach((e) => e.os.frequency.setTargetAtTime(f * e.k, t, 0.06));
+    S.engF.frequency.setTargetAtTime(350 + sp * 22 + (st.gas ? 500 : 0), t, 0.08);
+    S.engG.gain.setTargetAtTime(st.veh ? 0.07 + (st.gas ? 0.05 : 0) : 0, t, 0.1);
+    const sir = st.siren || 0; S.siren.g.gain.setTargetAtTime(sir * 0.06, t, 0.3); S.siren.os.frequency.setTargetAtTime(700 + 260 * Math.sign(Math.sin(t * 5)), t, 0.03);
+  };
+  window.NCSound = S;
+})();

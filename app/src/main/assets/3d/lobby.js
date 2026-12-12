@@ -97,7 +97,7 @@
     const c = new K.Mesh();
     if (opt.lobby) {
       car(c, 1.7, -0.6, 0.95, '#FF5CA8', { glow: '#FF2BD6' });
-      person(c, 0.5, 3.0, 0.1, { gun: true });
+      if (!window.NC || !window.NC.humanMeshes) person(c, 0.5, 3.0, 0.1, { gun: true });
       car(c, -2.4, -14, 0, '#F2F2F2', { police: true });
     } else {
       car(c, 2.6, -1.5, 0, '#FF5CA8', { glow: '#FF2BD6' });
