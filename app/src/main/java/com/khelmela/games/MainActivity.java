@@ -3,6 +3,7 @@ package com.khelmela.games;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
+import android.content.pm.ActivityInfo;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
@@ -56,6 +57,13 @@ public class MainActivity extends Activity {
             if (v == null) return;
             if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createOneShot(Math.max(10, ms), VibrationEffect.DEFAULT_AMPLITUDE));
             else v.vibrate(ms);
+        }
+        @JavascriptInterface public void setLandscape(boolean on) {
+            runOnUiThread(() -> {
+                setRequestedOrientation(on ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+                int f = on ? (View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION) : 0;
+                getWindow().getDecorView().setSystemUiVisibility(f);
+            });
         }
         @JavascriptInterface public void keepAwake(boolean on) {
             runOnUiThread(() -> {

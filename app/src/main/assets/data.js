@@ -14,12 +14,12 @@ window.KM_CATS = [
 (function () {
   // [id, name, cat, motif, top, playable]
   const L = [
-    ['ludo', 'Ludo Mela', 'board', 'ludo', 1, 1],
-    ['cricket', 'Gully Cricket', 'ball', 'bat', 2, 1],
-    ['blocks', 'Rangoli Blocks', 'puzzle', 'blocks', 3, 1],
-    ['metro', 'Metro Dash', 'arcade', 'train', 4, 1],
-    ['arrow', 'Arrow Mela', 'puzzle', 'arrow', 5, 1],
-    ['neon', 'Neon City Drive', 'race', 'neon', 6, 1],
+    ['ludo', 'Ludo Mela', 'board', 'ludo', 2, 1],
+    ['cricket', 'Gully Cricket', 'ball', 'bat', 3, 1],
+    ['blocks', 'Rangoli Blocks', 'puzzle', 'blocks', 4, 1],
+    ['metro', 'Metro Dash', 'arcade', 'train', 5, 1],
+    ['arrow', 'Arrow Mela', 'puzzle', 'arrow', 6, 1],
+    ['neon', 'Neon City', 'race', 'neon', 1, 1],
     ['penalty', 'Penalty King', 'ball', 'goal', 7, 1],
     ['stack', 'Stack Tower', 'arcade', 'stack', 8, 1],
     ['superover', 'Super Over', 'ball', 'bat', 0], ['football', 'Street Football', 'ball', 'football', 0], ['basket', 'Basket Shot', 'ball', 'basketball', 0],

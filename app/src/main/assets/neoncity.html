@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Neon City</title>
+<style>
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#0B0618;font-family:"Inter Display","Inter",system-ui,sans-serif;color:#fff;touch-action:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#stage{position:fixed;inset:0}
+.glass{background:linear-gradient(180deg,rgba(40,20,80,.6),rgba(12,6,34,.6));border:1px solid rgba(255,255,255,.28);box-shadow:0 6px 18px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.3)}
+.mapw{position:fixed;left:max(14px,env(safe-area-inset-left));top:12px;width:124px;height:124px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 3px #FF4FD8,0 8px 20px rgba(0,0,0,.5);overflow:hidden;pointer-events:none}
+.mapw canvas{width:118px;height:118px;display:block}
+#back{position:fixed;left:max(150px,calc(env(safe-area-inset-left) + 140px));top:14px;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;border:0}
+.mission{position:fixed;left:50%;top:12px;transform:translateX(-50%);border-radius:14px;padding:6px 16px;text-align:center;max-width:44vw;pointer-events:none}
+.mission small{display:block;font-size:10px;font-weight:900;color:#4FF2FF;letter-spacing:1.6px}
+.mission b{font-size:14px;font-weight:800}
+.tr{position:fixed;right:max(14px,env(safe-area-inset-right));top:12px;display:flex;flex-direction:column;align-items:flex-end;gap:4px;pointer-events:none}
+.weap{display:flex;align-items:center;gap:10px;border-radius:14px;padding:6px 12px}
+#ammo{font-size:18px;font-weight:900}
+#money{font-size:28px;font-weight:900;font-style:italic;color:#FFE3F6;text-shadow:0 0 6px #FF4FD8,0 0 16px #FF4FD8,0 2px 0 #7A1468}
+#joy{position:fixed;left:60px;bottom:40px;width:120px;height:120px;border-radius:50%;pointer-events:none;opacity:.75}
+#joy.on{opacity:1}
+#knob{position:absolute;left:34px;top:34px;width:52px;height:52px;border-radius:50%;background:linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,.45));box-shadow:0 4px 10px rgba(0,0,0,.4)}
+.btn{position:fixed;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:12px;letter-spacing:.5px;border:0;color:#fff}
+#bFire{right:max(34px,env(safe-area-inset-right));bottom:30px;width:96px;height:96px;background:radial-gradient(circle at 40% 30%,#FF8A9A,#E8283C 60%,#8A0A18);box-shadow:0 0 22px rgba(255,40,60,.55),0 6px 0 #5A0610;border:3px solid rgba(255,255,255,.75)}
+#bJump{right:calc(max(34px,env(safe-area-inset-right)) + 112px);bottom:26px;width:62px;height:62px}
+#bAct{right:calc(max(34px,env(safe-area-inset-right)) + 14px);bottom:142px;width:76px;height:76px;font-size:12px;background:radial-gradient(circle at 40% 30%,#7CFFE0,#16B89A 60%,#0A5A4A);border:3px solid rgba(255,255,255,.75);box-shadow:0 0 18px rgba(60,255,200,.5),0 5px 0 #063A30;display:none}
+#speed{position:fixed;right:max(30px,env(safe-area-inset-right));bottom:30px;font-size:46px;font-weight:900;font-style:italic;text-align:right;line-height:1;color:#E8FFFF;text-shadow:0 0 8px #4FF2FF,0 0 18px #4FF2FF;display:none;pointer-events:none}
+#speed small{display:block;font-size:12px;letter-spacing:2px}
+#toast{position:fixed;left:50%;top:36%;transform:translateX(-50%);font-size:30px;font-weight:900;font-style:italic;color:#FFE58A;text-shadow:0 0 10px #FF8A00,0 3px 0 #7A3A00;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
+.hint{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);font-size:12px;font-weight:700;color:rgba(255,255,255,.75);text-shadow:0 1px 4px #000;pointer-events:none}
+#err{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:30px;background:#0B0618;font-size:18px}
+.hpw{position:fixed;left:max(14px,env(safe-area-inset-left));top:146px;width:124px;height:11px;border-radius:6px;overflow:hidden;padding:0;pointer-events:none}
+.hpw b{display:block;height:100%;width:100%;background:linear-gradient(90deg,#3DFF8A,#A6FF4F)}
+#stars{display:flex;gap:2px}#stars svg{width:20px;height:20px}
+#hurt{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .15s;box-shadow:inset 0 0 90px 30px rgba(255,0,40,.55)}
+[hidden]{display:none!important}
+</style></head>
+<body>
+<canvas id="c"></canvas>
+<div id="stage"></div>
+<div class="mapw"><canvas id="mm" width="120" height="120"></canvas></div>
+<div class="hpw glass"><b id="hp"></b></div>
+<div id="hurt"></div>
+<button id="back" class="glass" aria-label="Back to Khel Mela"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M15 18l-6-6 6-6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<div class="mission glass"><small>MISSION</small><b id="mText"></b></div>
+<div class="tr">
+  <div class="weap glass"><svg width="50" height="30" viewBox="0 0 54 34" aria-hidden="true"><path d="M2 6h40l4 4h6v6H34l-4 4h-6l-2 12H10l3-14H2z" fill="#1A1A22" stroke="#fff" stroke-width="2"/></svg><div><div id="ammo">12 / ∞</div><div style="font-size:10px;font-weight:800;opacity:.75;letter-spacing:1px">PISTOL</div></div></div>
+  <div id="money">$0</div>
+  <div id="stars"></div>
+</div>
+<div id="joy" class="glass"><div id="knob"></div></div>
+<button id="bJump" class="btn glass">JUMP</button>
+<button id="bFire" class="btn" aria-label="Fire"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg></button>
+<button id="bAct" class="btn">GET IN</button>
+<div id="speed">0<small>KM/H</small></div>
+<div id="toast"></div>
+<div class="hint">Left side: move · Right side: drag to look</div>
+<div id="err" hidden>This phone does not support 3D (WebGL2). Please update Android System WebView from Play Store.</div>
+<script src="3d/km3d.js"></script>
+<script src="3d/city.js"></script>
+<script src="3d/play.js"></script>
+</body></html>

@@ -8,8 +8,41 @@
 <link rel="stylesheet" href="hub.css">
 </head>
 <body>
-<main id="hub">
-  <header class="top">
+<section id="home">
+  <canvas id="hc"></canvas>
+  <div class="hshade"></div>
+  <div class="htop">
+    <div class="ava"><div></div><span class="lv" id="hLv">LV 1</span></div>
+    <div class="hname"><b>PLAYER</b><small id="hXp">0 / 500 XP</small><i><em id="hXpBar"></em></i></div>
+    <div class="hpill hg"><span class="coin"></span><b id="hCoins">0</b></div>
+  </div>
+  <div class="hside" style="left:12px">
+    <button class="ib hg" data-soon="Events" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="#FFD24A" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>EVENTS</button>
+    <button class="ib hg" data-soon="Missions" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="#4FF2FF" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="#4FF2FF"/></svg>MISSIONS</button>
+    <button class="ib hg" id="hDaily" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="#FF7AB8" stroke-width="2"><rect x="3" y="9" width="18" height="12" rx="2"/><path d="M2 9h20M12 9v12M12 9C9 3 5 5 7 8M12 9c3-6 7-4 5-1"/></svg>DAILY<span class="dot" id="hDot"></span></button>
+    <button class="ib hg" data-soon="Shop" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="#7CFF9A" stroke-width="2"><path d="M3 4h3l2.5 11h10l2-8H7"/><circle cx="10" cy="19" r="1.6" fill="#7CFF9A"/><circle cx="17" cy="19" r="1.6" fill="#7CFF9A"/></svg>SHOP</button>
+  </div>
+  <div class="hside" style="right:12px">
+    <button class="ib hg" data-soon="Ranking" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="#FFD24A" stroke-width="2"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0z"/><path d="M17 5h3v2a3 3 0 01-3 3M7 5H4v2a3 3 0 003 3"/></svg>RANK</button>
+    <button class="ib hg" data-soon="Friends" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14c3 0 6 1.5 6 5"/></svg>FRIENDS</button>
+  </div>
+  <div class="hcard hg">
+    <div class="hgames" id="hGames"></div>
+    <div class="htitle" id="hTitle">NEON CITY</div>
+    <div class="htags" id="hTags"></div>
+    <div class="hrow"><button class="hplay" id="hPlay" type="button">PLAY</button><button class="hall hg" id="hAll" type="button"><svg width="24" height="24" viewBox="0 0 24 24" fill="#fff"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>ALL GAMES</button></div>
+  </div>
+  <nav class="hnav">
+    <button class="on" type="button"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3z"/></svg>HOME</button>
+    <button id="hNavGames" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 10v5M4.5 12.5h5"/><circle cx="16" cy="11" r="1.2" fill="currentColor"/><circle cx="18.5" cy="13.5" r="1.2" fill="currentColor"/></svg>GAMES</button>
+    <button data-soon="Avatar" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="7" r="4"/><path d="M4 21c0-5 4-7 8-7s8 2 8 7"/></svg>AVATAR</button>
+    <button data-soon="Store" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 8h14l-1 12H6z"/><path d="M9 8a3 3 0 016 0"/></svg>STORE</button>
+    <button data-soon="Settings" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>SETTINGS</button>
+  </nav>
+</section>
+
+<main id="hub" hidden>
+  <header class="top"><button id="hubBack" class="gbtn" type="button" aria-label="Back to home"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 18l-6-6 6-6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <div class="brand"><span class="mark" aria-hidden="true">K</span><div><h1>Khel Mela</h1><p id="subline">100 games in one app</p></div></div>
     <div class="coins" aria-label="Coins"><span class="coin" aria-hidden="true"></span><b id="coinCount">0</b></div>
   </header>
@@ -55,9 +88,11 @@
 <script src="games/blocks.js"></script>
 <script src="games/metro.js"></script>
 <script src="games/arrow.js"></script>
-<script src="games/neon.js"></script>
 <script src="games/penalty.js"></script>
 <script src="games/stack.js"></script>
 <script src="hub.js"></script>
+<script src="3d/km3d.js"></script>
+<script src="3d/lobby.js"></script>
+<script src="home.js"></script>
 </body>
 </html>

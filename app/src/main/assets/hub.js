@@ -66,7 +66,7 @@
   $('list').addEventListener('click', (e) => {
     const b = e.target.closest('[data-id]'); if (!b) return;
     const g = byId[b.dataset.id];
-    if (g.play && KM.has(g.id)) { KM.sfx('tap'); KM.open(g.id, g); }
+    if (g.play && (KM.has(g.id) || g.id === 'neon')) { KM.sfx('tap'); window.KM_PLAY ? window.KM_PLAY(g) : KM.open(g.id, g); }
     else toast(g.name + ' is coming soon');
   });
   KM.onClose = () => { render(); };
