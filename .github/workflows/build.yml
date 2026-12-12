@@ -1,4 +1,4 @@
-name: Build APK and website
+name: Build Khel Mela APK and website
 
 on:
   push:
@@ -23,37 +23,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-
-      - name: Get chart library (KLineChart v9, open source)
-        run: |
-          mkdir -p /tmp/kc && cd /tmp/kc
-          npm pack klinecharts@9 --silent
-          tar xzf klinecharts-*.tgz
-          F=$(find package -name "klinecharts.min.js" | grep -v esm | head -1)
-          if [ -z "$F" ]; then F=$(find package -name "*.min.js" | head -1); fi
-          echo "Using $F"; test -n "$F"
-          cp "$F" "$GITHUB_WORKSPACE/app/src/main/assets/klinecharts.min.js"
-          grep -q "registerOverlay" "$GITHUB_WORKSPACE/app/src/main/assets/klinecharts.min.js"
-
-      - name: Check web code
-        run: for f in app/src/main/assets/*.js; do node --check "$f"; done
-
-      - name: Test web app in a real browser
-        run: |
-          mkdir -p site && cp -r app/src/main/assets/* site/
-          npm i --no-save --silent playwright@1.48.2
-          npx playwright install --with-deps chromium > /dev/null
-          node .github/test/smoke.js
-
-      - name: Save test screenshots (branch ci-shots)
-        if: always()
-        run: |
-          mkdir -p /tmp/shots && cp smoke*.png /tmp/shots/ 2>/dev/null || exit 0
-          cd /tmp/shots && git init -q && git checkout -q -b ci-shots && git add . && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "screens ${{ github.run_number }}"
-          git push -fq "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" ci-shots
+      - name: Check game code
+        run: for f in app/src/main/assets/*.js app/src/main/assets/games/*.js; do node --check "$f"; done
 
       - uses: actions/setup-java@v4
         with:
@@ -68,25 +39,20 @@ jobs:
         run: gradle :app:assembleRelease --no-daemon --stacktrace
 
       - name: Name APK
-        run: cp app/build/outputs/apk/release/app-release.apk ChartMitra.apk
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ChartMitra-apk
-          path: ChartMitra.apk
+        run: cp app/build/outputs/apk/release/app-release.apk KhelMela-v1.0.${{ github.run_number }}.apk
 
       - name: Publish APK download
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: latest
-          name: ChartMitra latest
-          body: "Latest ChartMitra APK (build ${{ github.run_number }}). Install over the old one; your data stays."
-          files: ChartMitra.apk
+          tag_name: v1.0.${{ github.run_number }}
+          name: Khel Mela v1.0.${{ github.run_number }}
+          body: "Khel Mela test build ${{ github.run_number }}. Install over the old one; your coins stay."
+          files: KhelMela-v1.0.${{ github.run_number }}.apk
           make_latest: true
 
-      - name: Prepare website
+      - name: Prepare website (play in browser)
         run: |
-          rm -rf site && mkdir -p site && cp -r app/src/main/assets/* site/
+          mkdir -p site && cp -r app/src/main/assets/* site/
           touch site/.nojekyll
 
       - uses: actions/configure-pages@v5
