@@ -130,7 +130,7 @@
   let carCols = ['#4FD8FF', '#9B6BFF', '#FFFFFF', '#FF7043', '#2A2A35', '#E53935'].map((c, i) => W.carMesh(R, c, { type: i % 2 ? 'sedan' : 'sports' }));
   // ---------- real 3D vehicles (RgsDev pack CC-BY 4.0 + owner's cars): body + spinning/steering wheels ----------
   const VK = window.NCVeh && NCVeh.list.length ? (k, c) => NCVeh.kit(R, k, c ? K.hex(c) : null) : null;
-  const HANDLE = { sports: [46, 17, 2.1], coupe: [46, 17, 2.1], roadster: [44, 16, 2.1], police_sports: [47, 17, 2.1], muscle: [42, 16, 1.9], muscle_2: [42, 16, 1.9], police_muscle: [43, 16, 1.9], sedan: [37, 13, 1.9], saloon: [39, 14, 1.9], estate: [38, 13, 1.9], taxi: [36, 12, 1.9], police_sedan: [40, 14, 1.95], hatchback: [34, 13, 2.0], suv: [35, 11, 1.75], police_suv: [37, 12, 1.8], pickup: [34, 11, 1.7], monster_truck: [32, 12, 1.6], van: [31, 9, 1.6], ambulance: [34, 10, 1.6], limousine: [32, 9, 1.3], bus: [24, 6, 1.15], firetruck: [28, 7, 1.25], truck: [26, 6, 1.2], truck_with_trailer: [22, 5, 0.95] };
+  const HANDLE = { vortex: [50, 18, 2.15], sports: [46, 17, 2.1], coupe: [46, 17, 2.1], roadster: [44, 16, 2.1], police_sports: [47, 17, 2.1], muscle: [42, 16, 1.9], muscle_2: [42, 16, 1.9], police_muscle: [43, 16, 1.9], sedan: [37, 13, 1.9], saloon: [39, 14, 1.9], estate: [38, 13, 1.9], taxi: [36, 12, 1.9], police_sedan: [40, 14, 1.95], hatchback: [34, 13, 2.0], suv: [35, 11, 1.75], police_suv: [37, 12, 1.8], pickup: [34, 11, 1.7], monster_truck: [32, 12, 1.6], van: [31, 9, 1.6], ambulance: [34, 10, 1.6], limousine: [32, 9, 1.3], bus: [24, 6, 1.15], firetruck: [28, 7, 1.25], truck: [26, 6, 1.2], truck_with_trailer: [22, 5, 0.95] };
   const POL = VK ? ['police_sedan', 'police_suv', 'police_muscle', 'police_sports'].map((k) => VK(k)) : null;
   let HWY = carCols;
   if (VK) {
@@ -171,7 +171,7 @@
   addVeh('car', meshes.taxi, 300, 6, 0); addVeh('car', carCols[2], -57, 120, 0);
   [[160, -74], [172, -74], [184, -86], [196, -86]].forEach((b, i) => addVeh('boat', meshes.boat, b[0], b[1], Math.PI / 2 + (i % 2 ? Math.PI : 0)));
   // ---------- beach parking lot next to the start: one of each everyday vehicle ----------
-  if (VK) { const lot = new K.Mesh(), keys = ['sedan', 'hatchback', 'suv', 'pickup', 'muscle', 'sports', 'roadster', 'saloon', 'coupe', 'estate', 'van', 'limousine', 'monster_truck', 'muscle_2'];
+  if (VK) { const lot = new K.Mesh(), keys = ['sedan', 'hatchback', 'suv', 'pickup', 'muscle', 'sports', 'roadster', 'saloon', 'coupe', 'estate', 'vortex', 'van', 'limousine', 'monster_truck', 'muscle_2'];
     keys.forEach((k, i) => { const z = -30 + i * 4.2, kit = VK(k); lot.box(124.5, 0.02, z - 2.1, 7, 0.02, 0.14, '#FFFFFF', 0.08); if (kit) addVeh('car', kit, 124.5 + (kit.hl - 2.4), z, -Math.PI / 2, { parked: true }); });
     lot.box(124.5, 0.02, -30 + keys.length * 4.2 - 2.1, 7, 0.02, 0.14, '#FFFFFF', 0.08); lot.plane(120.5, -33, 132, -30 + keys.length * 4.2, 0.01, '#3A3A44', K.MAT.ROAD); R.add(lot); }
   let garageCar = null;
@@ -242,7 +242,7 @@
   btn('bAim', () => { P.aiming = !P.aiming; if (P.aiming) P.yaw = camYaw; });
   btn('bWeap', () => { for (let k = 1; k <= WEAPONS.length; k++) { const i = (P.wi + k) % WEAPONS.length; if (ownsCls(WEAPONS[i].id)) { P.wi = i; break; } } P.reload = 0; const g = selGun(weapon().id); if (g) NG.preload(g.id); });
   const dbtn = (id, down) => { const b = $(id); b.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); hold[id] = true; b.classList.add('on'); down && down(); }); const u = () => { hold[id] = false; b.classList.remove('on'); }; ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => b.addEventListener(ev, u)); };
-  ['bL', 'bR', 'bGas', 'bBrk', 'bHand', 'bUp', 'bDown', 'bVFire'].forEach((id) => dbtn(id)); dbtn('bHorn', () => { SND.horn(); people.forEach((p) => { const q = personPos(p); if (Math.hypot(q[0] - P.x, q[1] - P.z) < 14) p.panic = 1.5; }); });
+  ['bL', 'bR', 'bGas', 'bBrk', 'bHand', 'bUp', 'bDown', 'bVFire', 'bFlyUp', 'bFlyDn'].forEach((id) => dbtn(id)); dbtn('bHorn', () => { SND.horn(); people.forEach((p) => { const q = personPos(p); if (Math.hypot(q[0] - P.x, q[1] - P.z) < 14) p.panic = 1.5; }); });
   dbtn('bExit', () => action()); dbtn('bCam', () => { camMode = (camMode + 1) % 3; });
   const keys = {}; addEventListener('keydown', (e) => { keys[e.key.toLowerCase()] = true; SND.init(); if (e.key === 'f' || e.key === 'Enter') action(); if (e.key === 'h') SND.horn(); }); addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
   $('back').addEventListener('click', leave);
@@ -266,12 +266,12 @@
     const v = nearVehicle(); if (!v) { const a = nearAICar(); if (a) jack(a); return; } P.veh = v; P.mode = v.type; v.speed = 0; v.lean = 0; P.aiming = false; myVeh = v; if (v.air) toast(v.air === 'jet' ? 'GAS = throttle · UP / DOWN = climb' : 'UP / DOWN = height · GAS = forward'); if (v.type === 'car' && SND.door) SND.door(true, true);
     if (mission.kind === 'getin' && v === pinkCar) done(100);
   }
-  function jump() { const gy = P.inside ? 0 : P.roof ? roofY(P.roof, P.x, P.z) : W.groundY(P.x, P.z); if (!P.veh && P.mode === 'foot' && P.y <= gy + 0.05) P.vy = 5.2; }
+  function jump() { const gy = P.inside ? 0 : P.roof ? roofY(P.roof, P.x, P.z) : W.groundY(P.x, P.z); if (!P.veh && P.mode === 'foot' && P.y <= gy + 0.05) P.vy = GOD() ? 13 : 5.2; }
   let fireCd = 0, dotHint = 0;
   function fire() {
     if (P.veh) { vehFire(); return; } if (P.mode === 'swim' || P.reload > 0 || fireCd > 0) return;
     const wp = weapon(); if (P.ammo[P.wi] <= 0) { P.reload = wp.reload; return; }
-    P.ammo[P.wi]--; if (P.ammo[P.wi] === 0) P.reload = wp.reload; fireCd = wp.rate; flashT = 0.06; SND.shot(wp.id, 0);
+    if (!GOD()) P.ammo[P.wi]--; if (P.ammo[P.wi] === 0) P.reload = wp.reload; fireCd = wp.rate; flashT = 0.06; SND.shot(wp.id, 0);
     for (let k = 0; k < (wp.pellets || 1); k++) shoot(wp, wp.pellets ? 0.075 : 0); vib(wp.id === 'shotgun' ? 35 : 15);
   }
   function shoot(wp, xs) {
@@ -319,7 +319,12 @@
   ['heli_police', 'heli_army', 'tank', 'apc_swat', 'apc_army'].forEach((k) => { const mt = PMT[k]; if (!mt) return; HK[k] = { body: pmesh(k + '_body'), parts: {}, meta: mt }; Object.keys(mt.parts).forEach((p) => { HK[k].parts[p] = pmesh(k + '_' + p); }); });
   ['truck_army', 'car_army', 'apc_tex', 'heli_attack', 'heli_ambulance', 'heli_transport2', 'jet'].forEach((k) => { if (PRP && PRP.has(k)) HK[k] = { body: pmesh(k), parts: {}, meta: { size: PRP.size(k), parts: {} } }; });
   // ---------- drivable armour and flyable helicopters / jets parked round the map ----------
-  const AIRK = { heli_police: 'heli', heli_army: 'heli', heli_attack: 'heli', heli_ambulance: 'heli', heli_transport2: 'heli', jet: 'jet' }, ARMED = { tank: 'shell', heli_army: 'missile', heli_attack: 'missile', jet: 'missile', apc_army: 'gun', apc_swat: 'gun', apc_tex: 'gun' };
+  { const pl = W.planeMesh(R); HK.airliner = { body: pl.body, gear: pl.gear, parts: {}, meta: { size: [34, 11, 36], parts: {} } }; }
+  const AIRK = { airliner: 'jet', heli_police: 'heli', heli_army: 'heli', heli_attack: 'heli', heli_ambulance: 'heli', heli_transport2: 'heli', jet: 'jet' }, ARMED = { tank: 'shell', heli_army: 'missile', heli_attack: 'missile', jet: 'missile', apc_army: 'gun', apc_swat: 'gun', apc_tex: 'gun' };
+  { // the start car park continues south with armour, helicopters, a fighter jet and the airliner
+    W.PARK_HEAVY = W.PARK_HEAVY || []; let z = 38; const lot = new K.Mesh(); ['tank', 'apc_army', 'apc_swat', 'truck_army', 'car_army', 'heli_police', 'heli_attack', 'heli_army', 'heli_ambulance', 'jet'].forEach((k) => { const h = HK[k]; if (!h) return; const sz = h.meta.size || [4, 3, 6], w = sz[0] + (AIRK[k] ? 3 : 2);
+      W.PARK_HEAVY.push([k, 126, z + w / 2, -Math.PI / 2, 0.03]); lot.box(126, 0.02, z, 14, 0.02, 0.14, '#FFFFFF', 0.08); z += w; });
+    lot.box(126, 0.02, z, 14, 0.02, 0.14, '#FFFFFF', 0.08); lot.plane(118, 30, 134, z + 1, 0.012, '#3A3A44', K.MAT.ROAD); R.add(lot); W.PARK_HEAVY.push(['airliner', -990, 668, Math.PI / 2, 0]); }
   (W.PARK_HEAVY || []).forEach((q) => { const k = q[0], h = HK[k]; if (!h) return; const sz = h.meta.size || [3, 3, 6], air = AIRK[k];
     const v = addVeh(air ? 'air' : 'car', h.body, q[1], q[2], q[3], { heavy: k, air, hp: 5000, hpMax: 5000, y: q[4], pad: [q[1], q[2], q[4]], reach: Math.max(sz[0], sz[2]) / 2 + 2.5, rot: 0, eng: 0, tur: 0 }); if (air) v.vy = q[4]; });
   const airFloor = (v) => { const g = W.isLand(v.x, v.z) ? W.terrainY(v.x, v.z) : Math.max(W.terrainY(v.x, v.z), W.WATER_SEA); return v.pad && Math.hypot(v.x - v.pad[0], v.z - v.pad[1]) < 7 ? Math.max(g, v.pad[2]) : g; };
@@ -345,7 +350,7 @@
     vFireCd = v.heavy === 'jet' ? 0.45 : 0.7; v.side = -(v.side || 1); const s0 = [-f[1], f[0]], sp = v.side * (v.heavy === 'jet' ? 2.4 : 1.8), x0 = v.x + f[0] * 3 + s0[0] * sp, z0 = v.z + f[1] * 3 + s0[1] * sp, y0 = v.y + 0.6, pt = (v.air ? v.pitch || 0 : 0) - Math.max(0, camPitch) * 0.8;
     fireShell(x0, y0, z0, x0 + f[0] * 120 * Math.cos(pt), y0 + Math.sin(pt) * 120, z0 + f[1] * 120 * Math.cos(pt), 'missile', true); }
   const shellMesh = (() => { const m = new K.Mesh(); m.box(0, -0.1, -0.5, 0.2, 0.2, 1, '#3A3E44', K.MAT.METAL); m.ball(0, 0, -1.05, 0.17, '#FFB040', 1.0); return R.add(m, null, true); })();
-  function drawHeavy(L, v, vy, pit) { const k = HK[v.heavy], B = mul(T(v.x, vy, v.z), mul(Ry(v.yaw), mul(Rx(-pit), K.mat.Rz(v.bank || 0)))); L.push({ m: k.body, M: B }); if (P.veh === v && !v.air) v.tur = angLerp(v.tur || 0, camYaw - v.yaw, 0.12);
+  function drawHeavy(L, v, vy, pit) { const k = HK[v.heavy], B = mul(T(v.x, vy + (k.gear ? 4.2 : 0), v.z), mul(Ry(v.yaw), mul(Rx(-pit), K.mat.Rz(v.bank || 0)))); L.push({ m: k.body, M: B }); if (k.gear && v.y - airFloor(v) < 10) L.push({ m: k.gear, M: B }); if (P.veh === v && !v.air) v.tur = angLerp(v.tur || 0, camYaw - v.yaw, 0.12);
     Object.keys(k.parts).forEach((p) => { const pv = k.meta.parts[p]; let M = mul(B, T(pv[0], pv[1], pv[2])); if (p === 'turret') M = mul(M, v.heavy === 'tank' ? mul(T(0, 0, -2), mul(Ry(v.tur || 0), T(0, 0, 2))) : Ry(v.tur || 0)); else if (p === 'rotor') M = mul(M, Ry(v.rot || 0)); else if (p === 'tail') M = mul(M, Rx((v.rot || 0) * 1.6)); L.push({ m: k.parts[p], M }); }); }
   function drawAir(L) { air.forEach((a) => { const k = HK[a.kind]; if (!k) return; const B = mul(T(a.x, a.y, a.z), mul(Ry(a.yaw), mul(Rx(a.pitch || 0), K.mat.Rz(a.bank || 0)))); L.push({ m: k.body, M: B });
       const r = k.meta.parts.rotor, t = k.meta.parts.tail; if (r) L.push({ m: k.parts.rotor, M: mul(B, mul(T(r[0], r[1], r[2]), Ry(a.rot))) }); if (t) L.push({ m: k.parts.tail, M: mul(B, mul(T(t[0], t[1], t[2]), Rx(a.rot * 1.6))) }); });
@@ -434,14 +439,18 @@
       if (ml > 0.05) {
         const nx = P.x + mx / ml * sp * dt, nz = P.z + mz / ml * sp * dt;
         if (P.inside || P.roof) { const m2 = roomMove(nx, nz); if (m2) { P.x = m2[0]; P.z = m2[1]; } else { const m3 = roomMove(nx, P.z); if (m3) P.x = m3[0]; else { const m4 = roomMove(P.x, nz); if (m4) P.z = m4[1]; } } }
+        else if (P.fly && P.y - W.groundY(P.x, P.z) > 2.2) { P.x = nx; P.z = nz; } // flying: over walls and roofs
         else { if (!W.blocked(nx, P.z, 0.4) && !vehBlock(nx, P.z)) P.x = nx; if (!W.blocked(P.x, nz, 0.4) && !vehBlock(P.x, nz)) P.z = nz; }
         if (!P.aiming && !firing) P.yaw = angLerp(P.yaw, Math.atan2(mx, mz), Math.min(1, dt * 12));
         const ow = P.walk; P.walk += dt * (sp > 5 ? 9.5 : 7) * Math.min(1, jl + 0.2);
         if (Math.floor(ow / Math.PI) !== Math.floor(P.walk / Math.PI)) SND.step(swim ? 'water' : surface(P.x, P.z), sp > 5);
       } else { P.walk = lerp(P.walk, Math.round(P.walk / Math.PI) * Math.PI, dt * 8); if (P.mode === 'foot' && !(P.danceT > 0) && punchT <= 0) P.yaw = angLerp(P.yaw, camYaw, Math.min(1, dt * 6)); }
       if (P.aiming || (P.mode === 'foot' && (fireCd > -0.6 || hold.bFire || hold.bFire2))) P.yaw = angLerp(P.yaw, camYaw, Math.min(1, dt * 18));
-      const wasSwim = P.mode === 'swim'; P.mode = P.inside || P.roof || W.isLand(P.x, P.z) ? 'foot' : 'swim'; if (P.mode === 'swim') { P.aiming = false; if (!wasSwim) SND.splash(); }
-      if (P.mode === 'foot') { const gy = P.inside ? 0 : P.roof ? roofY(P.roof, P.x, P.z) : W.groundY(P.x, P.z); P.vy -= 15 * dt; P.y = Math.max(gy, P.y + P.vy * dt); if (P.y <= gy + 0.001) { P.vy = 0; P.y = lerp(P.y, gy, Math.min(1, dt * 20)); } } else { P.y = lerp(P.y, W.waterSurf(P.x, P.z) - 0.3, dt * 4); P.vy = 0; }
+      const wasSwim = P.mode === 'swim'; P.mode = P.inside || P.roof || W.isLand(P.x, P.z) || (P.fly && P.y > W.waterSurf(P.x, P.z) + 1.2) ? 'foot' : 'swim'; if (P.mode === 'swim') { P.aiming = false; if (!wasSwim) SND.splash(); }
+      if (P.mode === 'foot' && !P.inside && (P.fly || (GOD() && hold.bFlyUp))) { // hidden switch: UP / DOWN hover; switch off = float down
+        const gy = P.roof ? roofY(P.roof, P.x, P.z) : Math.max(W.groundY(P.x, P.z), W.isLand(P.x, P.z) ? -99 : W.waterSurf(P.x, P.z) + 0.2); P.fly = true; P.roof = null;
+        P.vy = GOD() ? (hold.bFlyUp ? 9 : 0) - (hold.bFlyDn ? 11 : 0) : -6; P.y = Math.min(300, Math.max(gy, P.y + P.vy * dt)); if (P.y <= gy + 0.02 && !hold.bFlyUp) { P.fly = false; P.vy = 0; P.y = gy; } }
+      else if (P.mode === 'foot') { const gy = P.inside ? 0 : P.roof ? roofY(P.roof, P.x, P.z) : W.groundY(P.x, P.z); P.vy -= 15 * dt; P.y = Math.max(gy, P.y + P.vy * dt); if (P.y <= gy + 0.001) { P.vy = 0; P.y = lerp(P.y, gy, Math.min(1, dt * 20)); } } else { P.y = lerp(P.y, W.waterSurf(P.x, P.z) - 0.3, dt * 4); P.vy = 0; }
       if (!P.inside) { P.x = clamp(P.x, -2000, 900); P.z = clamp(P.z, -1000, 1000); }
     } else {
       const v = P.veh, boat = v.type === 'boat', bike = v.type === 'bike';
@@ -449,7 +458,7 @@
       const stIn = ((hold.bR || keys.d || keys.arrowright) ? 1 : 0) - ((hold.bL || keys.a || keys.arrowleft) ? 1 : 0);
       if (v.air) flyStep(v, dt, gas, brk, stIn); else {
       v.steer = lerp(v.steer || 0, stIn, Math.min(1, dt * (stIn ? 5 : 8)));
-      const H = v.kit && HANDLE[v.kit.key], max = boat ? 24 : bike ? 34 : v.heavy ? (v.heavy === 'tank' ? 15 : 26) : H ? H[0] : 38, acc = boat ? 9 : bike ? 15 : H ? H[1] : 13; v.braking = !!((brk && v.speed > 0.5) || hand);
+      const H = v.kit && HANDLE[v.kit.key], boost = GOD() && !v.heavy ? (v.speed > 33 ? 2.3 : 1) : 1, max = (boat ? 24 : bike ? 34 : v.heavy ? (v.heavy === 'tank' ? 15 : 26) : H ? H[0] : 38) * (GOD() && !v.heavy ? 2.3 : 1), acc = (boat ? 9 : bike ? 15 : H ? H[1] : 13) * boost; // hidden switch: past 120 km/h it keeps pulling to ~300 v.braking = !!((brk && v.speed > 0.5) || hand);
       if (gas) v.speed += acc * (1 - Math.max(0, v.speed) / max * 0.6) * dt;
       else if (brk) v.speed += (v.speed > 0.5 ? -26 : -7) * dt;
       else v.speed *= 1 - dt * (boat ? 0.6 : 0.35);
@@ -577,7 +586,7 @@
     if (P.veh && look.id === null) camYaw = angLerp(camYaw, P.veh.yaw, dt * 2.5);
     const cf = fwd(camYaw), cr = [-cf[1], cf[0]], cp = Math.cos(camPitch), spp = Math.sin(camPitch);
     const tx = P.x, tz = P.z, ty = P.veh ? (P.veh.vy != null ? P.veh.vy + (P.veh.type === 'boat' ? 0.5 : 0) : 0) : P.y;
-    let dist = P.veh ? (P.veh.air ? [P.veh.air === 'jet' ? 24 : 19, 32, 11][camMode] : P.veh.heavy ? [13, 19, 7][camMode] : [P.veh.type === 'boat' ? 11 : 8.5, 14, 4.6][camMode]) : 6.2, h = P.veh ? (P.veh.air || P.veh.heavy ? [5, 8, 3][camMode] : [2.5, 4.2, 1.8][camMode]) : 1.9, side = 0, fov = 1.0;
+    let dist = P.veh ? (P.veh.heavy === 'airliner' ? [48, 64, 26][camMode] : P.veh.air ? [P.veh.air === 'jet' ? 24 : 19, 32, 11][camMode] : P.veh.heavy ? [13, 19, 7][camMode] : [P.veh.type === 'boat' ? 11 : 8.5, 14, 4.6][camMode]) : 6.2, h = P.veh ? (P.veh.heavy === 'airliner' ? [12, 16, 8][camMode] : P.veh.air || P.veh.heavy ? [5, 8, 3][camMode] : [2.5, 4.2, 1.8][camMode]) : 1.9, side = 0, fov = 1.0;
     if (scoped()) { dist = -0.3; h = 1.66; fov = 0.22; } else if (P.aiming) { dist = 2.6; h = 1.7; side = 0.75; fov = 0.8; } else if (footCam()) { dist = 4.6; h = 1.78; side = 0.62; fov = 0.95; }
     const place = (dd) => [tx - cf[0] * dd * cp + cr[0] * side, ty + h + dd * spp, tz - cf[1] * dd * cp + cr[1] * side];
     if (P.inside) { dist = Math.min(dist, 4.2); }
@@ -857,7 +866,7 @@
     const nv = nearVehicle(), act = $('bAct'); let sp1 = !P.veh && spot(); if (sp1 === 'ENTER' && nv) sp1 = null; const jk = !P.veh && !nv && !sp1 ? nearAICar() : null; act.style.display = P.veh || nv || sp1 || jk ? 'grid' : 'none'; act.textContent = P.veh ? 'GET OUT' : sp1 || (jk ? 'TAKE CAR' : 'GET IN');
     $('bNade').style.display = !P.veh && P.mode === 'foot' && !P.inside && GS.nades > 0 ? 'grid' : 'none'; $('bNadeN').textContent = GS.nades || 0;
     $('bPunch').style.display = !P.veh && P.mode === 'foot' && !P.inside && !P.roof && punchTarget(false) ? 'grid' : 'none';
-    { const vh = $('vhp'); if (P.veh) { const hp = clamp(Math.round(P.veh.hp / (P.veh.hpMax || 100) * 100), 0, 100); vh.style.display = 'block'; vh.firstChild.textContent = (P.veh.air === 'jet' ? 'JET ' : P.veh.air ? 'HELI ' : P.veh.heavy === 'tank' ? 'TANK ' : P.veh.heavy ? 'ARMOUR ' : P.veh.type === 'boat' ? 'BOAT ' : P.veh.type === 'bike' ? 'BIKE ' : 'CAR ') + hp + '%' + (GOD() ? '' : ''); vh.lastChild.style.width = hp + '%'; vh.lastChild.style.background = hp > 60 ? '#3BFF7A' : hp > 30 ? '#FFD24A' : '#FF3B3B'; } else vh.style.display = 'none'; }
+    { const vh = $('vhp'); if (P.veh) { const hp = clamp(Math.round(P.veh.hp / (P.veh.hpMax || 100) * 100), 0, 100); vh.style.display = 'block'; vh.firstChild.textContent = (P.veh.heavy === 'airliner' ? 'PLANE ' : P.veh.air === 'jet' ? 'JET ' : P.veh.air ? 'HELI ' : P.veh.heavy === 'tank' ? 'TANK ' : P.veh.heavy ? 'ARMOUR ' : P.veh.type === 'boat' ? 'BOAT ' : P.veh.type === 'bike' ? 'BIKE ' : 'CAR ') + hp + '%' + (GOD() ? '' : ''); vh.lastChild.style.width = hp + '%'; vh.lastChild.style.background = hp > 60 ? '#3BFF7A' : hp > 30 ? '#FFD24A' : '#FF3B3B'; } else vh.style.display = 'none'; }
     $('hpNum').textContent = Math.max(0, Math.round(P.hp)); $('wx').textContent = WXI[wxName] + ' ' + wxName; $('stars').style.opacity = P.wanted > 0 && !seen ? (Math.floor(time * 3) % 2 ? 0.35 : 1) : 1;
     $('search').style.display = P.wanted > 0 && !seen ? 'block' : 'none'; $('wpDist').style.display = waypoint ? 'block' : 'none'; if (waypoint) { const dd = Math.hypot(waypoint[0] - P.x, waypoint[1] - P.z); $('wpDist').textContent = 'WAYPOINT ' + Math.round(dd) + ' m'; if (dd < 8) waypoint = null; }
     overlay();
@@ -870,7 +879,7 @@
     document.body.classList.toggle('driving', !!P.veh); $('joy').style.display = P.veh ? 'none' : 'block'; $('hint').style.display = P.veh || time > 8 ? 'none' : 'block'; if (P.veh) act.style.display = 'none';
     const hh = Math.floor(hour), mn = Math.floor((hour - hh) * 60); $('clock').textContent = String(hh).padStart(2, '0') + ':' + String(mn).padStart(2, '0');
     ['bFire', 'bFire2', 'bJump', 'bAim', 'bWeap'].forEach((id) => { $(id).style.display = onFoot ? 'grid' : 'none'; }); $('bVFire').style.display = P.veh && ARMED[P.veh.heavy] ? 'grid' : 'none';
-    $('bUp').style.display = $('bDown').style.display = P.veh && P.veh.air ? 'grid' : 'none'; $('bHand').style.visibility = P.veh && P.veh.air ? 'hidden' : '';
+    $('bUp').style.display = $('bDown').style.display = P.veh && P.veh.air ? 'grid' : 'none'; $('bFlyUp').style.display = $('bFlyDn').style.display = GOD() && !P.veh && !P.inside && P.mode === 'foot' ? 'grid' : 'none'; $('bHand').style.visibility = P.veh && P.veh.air ? 'hidden' : '';
     $('bAim').classList.toggle('on', P.aiming);
     const showX = footCam() && !scoped(); $('cross').style.display = showX ? 'block' : 'none'; if (showX) { $('cross').classList.toggle('hot', !!centerTarget(CFG.assist ? 0.075 : 0.03)); $('cross').classList.toggle('ads', P.aiming); if (!dotHint) { dotHint = 1; toast('RED DOT = WHERE YOUR BULLETS GO'); } } $('scope').style.display = scoped() ? 'block' : 'none';
     $('hitm').style.opacity = hitT > 0 ? 1 : 0;

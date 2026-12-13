@@ -55,7 +55,8 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #bL{left:max(26px,env(safe-area-inset-left))}#bR{left:calc(max(26px,env(safe-area-inset-left)) + 106px)}
 #bGas{right:max(28px,env(safe-area-inset-right));bottom:34px;width:84px;height:120px;border-radius:22px;background:linear-gradient(180deg,#5CFF9A,#14A85A);box-shadow:0 0 18px rgba(60,255,140,.45),0 5px 0 #0A5A30;border:2px solid rgba(255,255,255,.8)}
 #bBrk{right:calc(max(28px,env(safe-area-inset-right)) + 98px);bottom:34px;width:76px;height:84px;border-radius:20px;background:linear-gradient(180deg,#FF7A8A,#C8202F);box-shadow:0 5px 0 #6A0A14;border:2px solid rgba(255,255,255,.8)}
-#bUp,#bDown{left:max(26px,env(safe-area-inset-left));width:70px;height:62px;border-radius:18px;flex-direction:column;font-size:20px;background:linear-gradient(180deg,#6FB8FF,#2563C8);box-shadow:0 4px 0 #123A7A;border:2px solid rgba(255,255,255,.8)}#bUp{bottom:226px}#bDown{bottom:156px}#bVFire{right:calc(max(28px,env(safe-area-inset-right)) + 98px);bottom:196px;width:76px;height:76px;border-radius:50%;background:radial-gradient(circle at 40% 30%,#FF8A8A,#D81B2A 60%,#7A0A12);border:3px solid rgba(255,255,255,.85);flex-direction:column;font-size:11px;font-weight:900}#bUp small,#bDown small{font-size:9px}
+#bUp,#bDown{right:calc(max(16px,env(safe-area-inset-right)) + 120px);width:58px;height:50px;border-radius:14px;flex-direction:column;font-size:20px;line-height:1;background:linear-gradient(180deg,#6FB8FF,#2563C8);box-shadow:0 3px 0 #123A7A;border:2px solid rgba(255,255,255,.85)}#bUp{top:62px}#bDown{top:118px}#bUp small,#bDown small{font-size:8px}#bVFire{right:calc(max(28px,env(safe-area-inset-right)) + 98px);bottom:196px;width:76px;height:76px;border-radius:50%;background:radial-gradient(circle at 40% 30%,#FF8A8A,#D81B2A 60%,#7A0A12);border:3px solid rgba(255,255,255,.85);flex-direction:column;font-size:11px;font-weight:900}#bUp small,#bDown small{font-size:9px}
+#bFlyUp,#bFlyDn{right:calc(max(16px,env(safe-area-inset-right)) + 120px);width:50px;height:44px;border-radius:14px;flex-direction:column;font-size:18px;line-height:1;background:linear-gradient(180deg,rgba(90,70,170,.92),rgba(40,28,90,.92));border:2px solid rgba(255,255,255,.85);box-shadow:0 3px 0 rgba(0,0,0,.45);z-index:6}#bFlyUp{top:62px}#bFlyDn{top:112px}#bFlyUp small,#bFlyDn small{font-size:8px}
 #bHand{right:calc(max(28px,env(safe-area-inset-right)) + 98px);bottom:132px;width:76px;height:52px;border-radius:16px}
 #bHorn{right:calc(max(28px,env(safe-area-inset-right)) + 188px);bottom:34px;width:58px;height:58px;border-radius:50%}
 #bExit{right:max(28px,env(safe-area-inset-right));bottom:168px;width:84px;height:52px;border-radius:16px;background:linear-gradient(180deg,#7CFFE0,#16B89A);border:2px solid rgba(255,255,255,.8);box-shadow:0 4px 0 #063A30}
@@ -166,6 +167,7 @@ body.driving #heroSw,body.driving #bPhone{display:none!important}
 <div id="joy" class="glass"><div id="knob"></div></div>
 <button id="bJump" class="btn glass">JUMP</button>
 <button id="bPunch" class="btn" aria-label="Punch" style="display:none">✊<small>PUNCH</small></button>
+<button id="bFlyUp" class="dbtn" style="display:none">▲<small>UP</small></button><button id="bFlyDn" class="dbtn" style="display:none">▼<small>DOWN</small></button>
 <button id="bNade" class="btn" aria-label="Throw grenade" style="display:none">💣<small>BOMB <span id="bNadeN">0</span></small></button>
 <button id="bFire2" class="btn" aria-label="Fire (left)"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg></button>
 <button id="bFire" class="btn" aria-label="Fire"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg></button>
@@ -242,6 +244,7 @@ body.driving #heroSw,body.driving #bPhone{display:none!important}
 <script src="3d/models/props2.js"></script>
 <script src="3d/models/props4.js"></script>
 <script src="3d/models/vehicles.js"></script>
+<script src="3d/models/vehicles2.js"></script>
 <script src="3d/models/roadtex.js"></script>
 <script src="3d/models/sounds.js"></script>
 <script src="3d/models/guns.js"></script>

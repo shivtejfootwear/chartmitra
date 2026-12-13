@@ -35,3 +35,5 @@ props4.js (tools/build_props4.py):
 - Attack / air-ambulance / military-transport helicopters, armoured personnel carrier, submarine, jungle tree set, jungle temple plants, duck pond - models supplied by the app owner.
 - Grenade and knife - "Weapons Sampler - 5 FREE 3D Guns" (personal and commercial use, no redistribution of raw files).
 - "F-16CM PoBIT with GBU-39 SDB" by Jeyhun1985 (https://sketchfab.com/Jeyhun1985), licensed CC-BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Converted to vertex colours and simplified.
+
+vehicles2.js (tools/build_vehicles2.py): "Vortex GT" sports car - FBX model supplied by the app owner; brand badges removed, new paint.
