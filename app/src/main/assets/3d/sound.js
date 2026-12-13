@@ -47,6 +47,8 @@
   S.shot = function (id, dist) {
     if (!S.ready) return; const fall = 1 / (1 + (dist || 0) / 25);
     if (id === 'sniper') { burst(0.9, 'lowpass', 2600, 0.7, 1.0 * fall, 0.002); thump(90, 0.45, 0.9 * fall); setTimeout(() => S.ready && burst(0.8, 'lowpass', 900, 0.6, 0.18 * fall, 0.05), 260); }
+    else if (id === 'shotgun') { burst(0.45, 'lowpass', 1700, 0.7, 0.95 * fall, 0.002); thump(75, 0.32, 0.9 * fall); }
+    else if (id === 'smg') { burst(0.12, 'bandpass', 2300, 0.9, 0.55 * fall, 0.002); thump(150, 0.09, 0.4 * fall); }
     else if (id === 'rifle') { burst(0.2, 'bandpass', 1500, 0.8, 0.75 * fall, 0.002); thump(110, 0.14, 0.6 * fall); }
     else { burst(0.28, 'bandpass', 1900, 0.9, 0.7 * fall, 0.002); thump(160, 0.16, 0.5 * fall); }
   };

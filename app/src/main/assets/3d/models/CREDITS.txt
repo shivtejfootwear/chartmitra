@@ -29,3 +29,9 @@ ambientCG Road001 - CC0. Road texture (roadtex.js).
 Car engine recording (XiiiSamples) - provided by the owner (sounds.js).
 Owner's own car models: saloon (ghly-realistic-v1), coupe (red-sports-car-v2), estate (make-a-new-3d-v1).
 Build scripts: tools/build_assets3.py (vehicles, jet, buildings, road, sounds), tools/build_guns.py, tools/build_anims.py
+
+props4.js (tools/build_props4.py):
+- Military base kit, army helicopter, tank, APC, cargo truck, utility car; Winter Wonderland kit - Shuriken Studio free models (use in projects allowed, raw files not redistributed).
+- Attack / air-ambulance / military-transport helicopters, armoured personnel carrier, submarine, jungle tree set, jungle temple plants, duck pond - models supplied by the app owner.
+- Grenade and knife - "Weapons Sampler - 5 FREE 3D Guns" (personal and commercial use, no redistribution of raw files).
+- "F-16CM PoBIT with GBU-39 SDB" by Jeyhun1985 (https://sketchfab.com/Jeyhun1985), licensed CC-BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Converted to vertex colours and simplified.

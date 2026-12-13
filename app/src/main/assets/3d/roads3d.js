@@ -36,6 +36,7 @@
     const ZA = W.ZR[0] - 6, ZB = W.ZR[W.ZR.length - 1] + 6, XA = W.XR[0] - 6;
     grid(W.XR.concat([W.OCEAN_X]), W.ZR, ZA, ZB, XA, W.OCEAN_X + 6);
     grid(W.IXR, W.IZR, -126, 126, 262, 410);
+    (W.EXTRA_GRIDS || []).forEach((g) => grid(g.cols, g.rows, g.zA, g.zB, g.xA, g.xB)); (W.EXTRA_STRIPS || []).forEach((s) => stripZ(s[0], Math.min(s[1], s[2]), Math.max(s[1], s[2]), Y));
     stripX(0, 138, 262, 0.04);
     // highways (outside the city), following the terrain
     (W.routes || []).forEach((r) => { const p = r.pts, n = p.length, segs = r.loop ? n : n - 1; let v = 0;

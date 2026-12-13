@@ -1,6 +1,6 @@
 // Static models (user's GLB cars, planter + Kenney Road Block Kit trees/rocks), baked to vertex colours by tools/build_assets2.py.
 (function () {
-  const KA = window.KM_ASSETS || {}, A = Object.assign({}, KA.props || {}, KA.props2 || {}, KA.props3 || {}), cache = {}, K = window.KM3D, objCache = new WeakMap();
+  const KA = window.KM_ASSETS || {}, A = Object.assign({}, KA.props || {}, KA.props2 || {}, KA.props3 || {}, KA.props4 || {}), cache = {}, K = window.KM3D, objCache = new WeakMap();
   const b64 = (s, T) => { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new T(u.buffer); };
   function dec(n) {
     if (typeof n === 'object') { if (objCache.has(n)) return objCache.get(n); } else if (cache[n]) return cache[n]; const a = typeof n === 'object' ? n : A[n]; if (!a) return null;
@@ -17,6 +17,10 @@
     return true;
   };
   NP.mesh = function (R, n, paint, dynamic) { const m = new K.Mesh(); if (!NP.into(m, n, 0, 0, 0, 0, 1, paint)) return null; return R.add(m, null, dynamic !== false); };
+  // a vehicle with separate parts (rotor, turret) baked as one static model, parts at their pivots
+  NP.meta = KA.props4meta || {};
+  NP.intoKit = function (m, key, x, y, z, yaw, s) { const mt = NP.meta[key]; if (!mt) return NP.into(m, key, x, y, z, yaw, s); s = s || 1; const c = Math.cos(yaw || 0), sn = Math.sin(yaw || 0); NP.into(m, key + '_body', x, y, z, yaw, s);
+    Object.keys(mt.parts).forEach((p) => { const v = mt.parts[p]; NP.into(m, key + '_' + p, x + (v[0] * c + v[2] * sn) * s, y + v[1] * s, z + (-v[0] * sn + v[2] * c) * s, yaw, s); }); return true; };
   window.NCProps = NP;
   // ---------- vehicles: body + separately spinning/steering wheels ----------
   const VA = KA.vehicles || {}, kitCache = {};

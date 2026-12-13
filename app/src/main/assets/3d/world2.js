@@ -49,6 +49,7 @@
     if (ed < 1.25) { const a = Math.sin(x * 0.034 + Math.sin(z * 0.019) * 2.2) * 0.5 + 0.5, b = Math.sin(z * 0.052 + x * 0.012) * 0.5 + 0.5; h += (a * a * 6 + b * 1.6) * (1 - sstep(0.75, 1.2, ed)); }
     const dx = Math.max(W.CITY[0] - x, 0, x - W.CITY[2]), dz = Math.max(W.CITY[1] - z, 0, z - W.CITY[3]);
     h *= sstep(0, 100, Math.hypot(dx, dz));
+    if (W.distDist) h *= sstep(4, 70, W.distDist(x, z));
     if (z > -520 && z < 790) h *= sstep(0, 70, Math.abs(x + 390) - 22);
     return h;
   }
@@ -180,6 +181,7 @@
       const slope = 1 - 1 / nl, nse = 0.5 + 0.5 * Math.sin(x * 0.11) * Math.sin(z * 0.13);
       if (!LD[k]) { setC(k, '#C9B48A', 0); continue; }
       if (inCity(x, z)) { setC(k, x > 112 ? '#F2CFA2' : '#A69088', x > 112 ? 1 : 7); continue; }
+      if (W.inPaved && W.inPaved(x, z, 2)) { setC(k, '#9C978E', 7); continue; }
       if (DS[k] <= 3 || ell(x, z, OASIS) < 1.15) { setC(k, ell(x, z, OASIS) < 1.15 ? '#C9B07A' : '#EBD3A0', 1); continue; }
       if (h > 150 && slope < 0.45) { setC(k, '#F4F6F8', 5); continue; }
       if (slope > 0.3 || h > 75) { setC(k, slope > 0.45 ? '#6E5A48' : '#8C735A', 4); if (h > 120) mixC(k, '#F4F6F8', sstep(120, 150, h) * (slope < 0.5 ? 1 : 0.4)); continue; }
@@ -252,7 +254,7 @@
         if (i % 60 === 30 && ri === 0) { const sx = a[0] - na[0] * 8, sz = a[2] - na[1] * 8; put(m, a[1], (t) => { t.cyl(sx, 0, sz, 0.08, 0.08, 2.6, 6, '#CCC'); t.box(sx, 2.0, sz, 0.08, 1.0, 1.8, '#1E7A3A'); t.box(sx + 0.05, 2.15, sz, 0.02, 0.7, 1.5, '#FFFFFF', 0.2); }); }
       }
     });
-    const ok = (x, z, gap) => W.isLand(x, z) && !inCity(x, z) && roadDist(x, z) > (gap || 9) && Math.abs(x - RX) > 28 && ell(x, z, LAKE) > 1.3 && ell(x, z, OASIS) > 1.5 && Math.hypot(x - SANDV[0], z - SANDV[1]) > 80 && Math.hypot(x - FORT[0], z - FORT[1]) > 65 && Math.hypot(x - HILLV[0], z - HILLV[1]) > 62 && Math.hypot(x - COVE[0], z - COVE[1]) > 90 && !(x > -1110 && x < -740 && z > 595 && z < 740);
+    const ok = (x, z, gap) => W.isLand(x, z) && !inCity(x, z) && !(W.inDist && W.inDist(x, z, 12)) && roadDist(x, z) > (gap || 9) && Math.abs(x - RX) > 28 && ell(x, z, LAKE) > 1.3 && ell(x, z, OASIS) > 1.5 && Math.hypot(x - SANDV[0], z - SANDV[1]) > 80 && Math.hypot(x - FORT[0], z - FORT[1]) > 65 && Math.hypot(x - HILLV[0], z - HILLV[1]) > 62 && Math.hypot(x - COVE[0], z - COVE[1]) > 90 && !(x > -1110 && x < -740 && z > 595 && z < 740);
     const rp = (c, s) => { const a = rnd() * 6.283, r = Math.sqrt(rnd()) * s; return [c.cx + Math.cos(a) * c.rx * r, c.cz + Math.sin(a) * c.rz * r]; };
     // forest, mountains, grassland, desert plants, lake shore
     for (let k = 0; k < 560; k++) { const q = rp(FOR, 1.05); if (ok(q[0], q[1])) put(chunkOf(q[0], q[1]), tY(q[0], q[1]) - 0.1, (t) => H2.pine(t, q[0], q[1], 9 + rnd() * 8)); }
@@ -362,6 +364,7 @@
     c.fillStyle = '#3A3550'; const ZA = W.ZR[0] - 6, ZB = W.ZR[W.ZR.length - 1] + 6, XA = W.XR[0] - 6;
     W.XR.concat([W.OCEAN_X]).forEach((x) => c.fillRect(x - 6, ZA, 12, ZB - ZA)); W.ZR.forEach((z) => c.fillRect(XA, z - 6, W.OCEAN_X + 6 - XA, 12));
     W.IXR.forEach((x) => c.fillRect(x - 6, -126, 12, 252)); W.IZR.forEach((z) => c.fillRect(262, z - 6, 148, 12)); c.fillRect(140, -6, 120, 12);
+    (W.EXTRA_GRIDS || []).forEach((g) => { g.cols.forEach((x) => c.fillRect(x - 6, g.zA, 12, g.zB - g.zA)); g.rows.forEach((z) => c.fillRect(g.xA, z - 6, g.xB - g.xA, 12)); }); (W.EXTRA_STRIPS || []).forEach((s) => c.fillRect(s[0] - 6, Math.min(s[1], s[2]), 12, Math.abs(s[2] - s[1])));
     W.routes.forEach((r) => { c.beginPath(); r.pts.forEach((p, i) => (i ? c.lineTo(p[0], p[2]) : c.moveTo(p[0], p[2]))); if (r.loop) c.closePath(); c.strokeStyle = '#2A2636'; c.lineWidth = 16; c.lineJoin = 'round'; c.stroke(); c.strokeStyle = '#5A5470'; c.lineWidth = 9; c.stroke(); });
     c.fillStyle = '#2E8AC8'; c.fillRect(W.RIVER[0], W.RIVER[2], W.RIVER[1] - W.RIVER[0], W.RIVER[3] - W.RIVER[2]); c.beginPath(); c.ellipse(LAKE.cx, LAKE.cz, LAKE.rx, LAKE.rz, 0, 0, 7); c.fill(); c.beginPath(); c.ellipse(OASIS.cx, OASIS.cz, OASIS.rx, OASIS.rz, 0, 0, 7); c.fill();
     c.fillStyle = '#B8B0C8'; W.ZR.concat([W.RING_BRIDGE]).forEach((z) => c.fillRect(W.RIVER[0] - 2, z - 6, W.RIVER[1] - W.RIVER[0] + 4, 12));

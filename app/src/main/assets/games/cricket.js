@@ -29,14 +29,14 @@ KM.register('cricket', function (api) {
       if (state !== 'ball' || tapT !== null) return;
       tapT = t; swing = 1; api.sfx('tap');
       const d = t - HIT_T, a = Math.abs(d), side = x != null && x < W / 2 ? -1 : 1;
-      let r = -1; if (a < 0.035) r = 6; else if (a < 0.065) r = 4; else if (a < 0.1) r = 2; else if (a < 0.14) r = 1;
+      let r = -1; if (a < 0.06) r = 6; else if (a < 0.11) r = 4; else if (a < 0.17) r = 2; else if (a < 0.24) r = 1;
       if (r > 0) {
         shot = { r, dir: side * (0.6 + Math.random() * 0.4), t: 0, sx: 0, sy: 0 };
         const p = pitchPoint(t); shot.sx = p.x; shot.sy = p.y;
         if (r >= 4) { api.sfx('coin'); api.vibrate(30); } else api.sfx('hit');
         if (r === 2 && Math.random() < 0.18) { shot.caught = true; setTimeout(() => finishBall(0, true, 'CAUGHT!'), 700); state = 'flight'; return; }
         finishBall(r, false, r === 6 ? 'SIX!' : r === 4 ? 'FOUR!' : r + (r === 1 ? ' RUN' : ' RUNS'));
-      } else if (a < 0.18) { api.sfx('hit'); shot = { r: 0, dir: side * 0.2, t: 0, sx: pitchPoint(t).x, sy: pitchPoint(t).y, edge: true }; if (Math.random() < 0.5) finishBall(0, true, 'EDGED - OUT!'); else finishBall(0, false, 'EDGE - NO RUN'); }
+      } else if (a < 0.3) { api.sfx('hit'); shot = { r: 0, dir: side * 0.2, t: 0, sx: pitchPoint(t).x, sy: pitchPoint(t).y, edge: true }; if (Math.random() < 0.5) finishBall(0, true, 'EDGED - OUT!'); else finishBall(0, false, 'EDGE - NO RUN'); }
       else early = d < 0 ? 'TOO EARLY' : 'TOO LATE';
     },
     update(dt) {
@@ -45,7 +45,7 @@ KM.register('cricket', function (api) {
       if (state === 'ball') {
         t += dt / dur;
         if (tapT === null && t > 1.05) { if (onStumps) { api.sfx('hit'); api.vibrate(80); finishBall(0, true, 'BOWLED!'); } else finishBall(0, false, 'DOT BALL'); }
-        else if (tapT !== null && !shot && t > 1.05) { if (onStumps) { api.sfx('hit'); finishBall(0, true, 'BOWLED!'); } else finishBall(0, false, early || 'MISSED'); }
+        else if (tapT !== null && !shot && t > 1.05) { if (onStumps) { api.sfx('hit'); finishBall(0, true, 'BOWLED!'); } else finishBall(0, false, early || 'TOO LATE'); }
       }
       if (shot) shot.t += dt;
     },
@@ -102,7 +102,7 @@ KM.register('cricket', function (api) {
       const barY = h - 26, bw = Math.min(w * 0.8, 320), bx0 = w / 2 - bw / 2;
       g.fillStyle = 'rgba(8,20,12,.8)'; U.rr(g, bx0 - 10, barY - 16, bw + 20, 30, 14); g.fill();
       g.fillStyle = '#1A3D27'; U.rr(g, bx0, barY - 6, bw, 12, 6); g.fill();
-      g.fillStyle = 'rgba(255,210,63,.35)'; U.rr(g, bx0 + bw * (Z0 / 1.1), barY - 6, bw * ((Z1 - Z0) / 1.1), 12, 6); g.fill(); g.fillStyle = '#FFD23F'; U.rr(g, bx0 + bw * ((HIT_T - 0.035) / 1.1), barY - 6, bw * (0.07 / 1.1), 12, 6); g.fill();
+      g.fillStyle = 'rgba(255,210,63,.35)'; U.rr(g, bx0 + bw * (Z0 / 1.1), barY - 6, bw * ((Z1 - Z0) / 1.1), 12, 6); g.fill(); g.fillStyle = '#FFD23F'; U.rr(g, bx0 + bw * ((HIT_T - 0.06) / 1.1), barY - 6, bw * (0.12 / 1.1), 12, 6); g.fill();
       if (state === 'ball' && !shot) { g.fillStyle = '#fff'; g.shadowColor = '#fff'; g.shadowBlur = 8; g.fillRect(bx0 + bw * Math.min(1, t / 1.1) - 3, barY - 11, 6, 22); g.shadowBlur = 0; }
       // scoreboard
       const need = Math.max(0, target - runs), left = TOTAL_BALLS - balls;

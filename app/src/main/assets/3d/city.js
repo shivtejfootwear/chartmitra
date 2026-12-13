@@ -268,6 +268,8 @@
     for (let z = W.ZR[0]; z < W.ZR[W.ZR.length - 1]; z += 10) { const m = chunkOf(130, z); palm(m, 123 + rnd() * 22, z + rnd() * 4, 6.5 + rnd() * 3, 0.15 + rnd() * 0.25, Math.PI + rnd() * 0.6 - 0.3); if (rnd() < 0.4) { const ux = 130 + rnd() * 15, uz = z + 5; m.cyl(ux, 0, uz, 0.04, 0.04, 2.2, 4, '#EEE'); m.cyl(ux, 2.0, uz, 1.4, 0.05, 0.5, 10, pick(['#FF5C8A', '#4FC3F7', '#FFD24A'])); m.box(ux + 1, 0.05, uz, 0.8, 0.06, 1.9, pick(['#FFFFFF', '#FF8FB0', '#7FE3D8'])); } }
     const pier = chunkOf(170, -80); pier.box(175, -0.5, -80, 50, 0.6, 6, '#C9A57A'); for (let x = 152; x < 200; x += 6) { pier.cyl(x, -3, -77, 0.25, 0.25, 3, 8, '#7A5C40'); pier.cyl(x, -3, -83, 0.25, 0.25, 3, 8, '#7A5C40'); }
     if (W.buildNature) W.buildNature(R, chunkOf);
+    W._deco = { lamp, trafficLight, bench, bush, palm };
+    if (W.buildDistricts) W.buildDistricts(R, chunkOf);
     Object.keys(chunks).forEach((k) => R.add(chunks[k], chunks[k].box0));
     W.index();
   };
@@ -456,7 +458,7 @@
   };
   // ---------- interiors: a lobby, a shop and an office, built far from the city ----------
   W.INT = { hotel: [4000, 0], shop: [4100, 0], office: [4200, 0], room: [4300, 0], home: [4400, 0], hut: [4500, 0], cabin: [4600, 0], club: [4800, 0], bar: [4900, 0], gym: [5000, 0], hospital: [5100, 0], gunshop: [5200, 0], clothes: [5300, 0], terminal: [5400, 0] };
-  W.VSPOT = { hospital: [0, -3.2, 'HEAL $50'], gunshop: [0, -1.4, 'AMMO $100'], clothes: [-7.6, -3, 'WARDROBE'], gym: [2.5, 2.6, 'WORK OUT'], bar: [-1, -4.1, 'DRINK $5'], club: [0, -1, 'DANCE'] };
+  W.VSPOT = { hospital: [0, -3.2, 'HEAL $50'], gunshop: [0, -1.4, 'GUN STORE'], clothes: [-7.6, -3, 'WARDROBE'], gym: [2.5, 2.6, 'WORK OUT'], bar: [-1, -4.1, 'DRINK $5'], club: [0, -1, 'DANCE'] };
   W.LIFT = (b) => b && (b.type === 'hotel' || b.type === 'shop' || b.type === 'office');
   W.FANS = { home: [[-4.5, 1.6], [6.5, -2.5]], hut: [[-3, 0]], cabin: [[-4, 0.5]] };
   W.RES = { home: [[[-6, 2.2], [-2, 2.2]], [[-1.2, -4.4], [-1.2, -1.4]], [[5.5, 0.5], [8.4, 0.5]]], hut: [[[-6, 2], [-2, 2]], [[3, -4], [3, 0]], [[6, 3], [8, 1]]], cabin: [[[-6, 2.5], [-2, 2.5]], [[1, -4], [1, -1]], [[6, 1], [8.5, 1]]],

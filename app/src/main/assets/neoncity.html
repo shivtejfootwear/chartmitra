@@ -74,6 +74,11 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 .fadeHud{transition:opacity .6s}
 .panel{position:fixed;z-index:20;border-radius:22px;color:#fff}
 #ward{right:max(16px,env(safe-area-inset-right));top:10px;bottom:10px;width:min(330px,44vw);padding:10px 14px;overflow:auto;background:linear-gradient(180deg,rgba(28,12,60,.92),rgba(10,4,26,.94));border:1px solid rgba(255,255,255,.25)}
+#guns{right:max(16px,env(safe-area-inset-right));top:10px;bottom:10px;width:min(360px,48vw);padding:10px 14px;overflow:auto;background:linear-gradient(180deg,rgba(40,14,20,.93),rgba(12,4,8,.95));border:1px solid rgba(255,255,255,.25)}
+#guns h2{font-size:15px;font-weight:900;font-style:italic;margin-bottom:8px}#guns .row{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}
+.grow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 8px;margin:4px 0;border-radius:12px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12)}
+.grow.on{border-color:#FF6FD0;background:rgba(255,80,200,.14)}.grow b{display:block;font-size:12px;font-weight:900}.grow small{display:block;font-size:9px;opacity:.7;margin-top:2px}
+#guns .done{margin-top:10px}
 #ward h2{font-size:15px;font-weight:900;font-style:italic;letter-spacing:.5px;margin-bottom:8px}
 #ward .lbl{font-size:9px;font-weight:900;letter-spacing:1.4px;color:#4FF2FF;margin:7px 0 4px}
 .row{display:flex;flex-wrap:wrap;gap:7px}
@@ -116,6 +121,8 @@ body.driving #heroSw,body.driving #bPhone{display:none!important}
 #bFire2{left:calc(max(14px,env(safe-area-inset-left)) + 196px);bottom:118px;width:68px;height:68px;background:radial-gradient(circle at 40% 30%,#FF8A9A,#E8283C 60%,#8A0A18);box-shadow:0 0 16px rgba(255,40,60,.5);border:2px solid rgba(255,255,255,.8)}
 #bPunch{right:calc(max(34px,env(safe-area-inset-right)) + 186px);bottom:100px;width:62px;height:62px;flex-direction:column;font-size:20px;background:radial-gradient(circle at 40% 30%,#FFC07A,#FF7A1A 60%,#8A3A0A);border:2px solid rgba(255,255,255,.8)}#bPunch small{font-size:8px;font-weight:900}
 #vhp{position:fixed;left:50%;transform:translateX(-50%);bottom:max(84px,calc(env(safe-area-inset-bottom) + 84px));width:150px;padding:6px 10px;border-radius:12px;background:rgba(20,10,40,.72);color:#fff;font:900 11px Inter,sans-serif;pointer-events:none;z-index:6}#vhp i{display:block;height:7px;border-radius:4px;margin-top:4px;width:100%;background:#3BFF7A}
+#bNade{right:calc(max(34px,env(safe-area-inset-right)) + 186px);bottom:174px;width:62px;height:62px;flex-direction:column;font-size:20px;background:radial-gradient(circle at 40% 30%,#B8C27A,#5A6A2A 60%,#2A3210);border:2px solid rgba(255,255,255,.7)}
+#bNade small{font-size:8px}
 #bRadio{left:calc(max(26px,env(safe-area-inset-left)) + 212px);bottom:118px;width:52px;height:52px;border-radius:50%;font-size:22px}
 #bSet{position:fixed;left:calc(max(14px,env(safe-area-inset-left)) + 200px);top:14px;width:44px;height:44px;border-radius:14px;border:0;display:grid;place-items:center;z-index:5}
 #setP{position:fixed;inset:0;background:rgba(8,4,20,.72);z-index:40;display:grid;place-items:center}#setP .sbox{width:min(560px,92vw);max-height:90vh;overflow:auto;background:rgba(30,20,60,.95);border-radius:20px;padding:16px 20px;color:#fff;font:800 12px Inter,sans-serif;border:1px solid rgba(255,255,255,.18)}
@@ -144,6 +151,8 @@ body.driving #heroSw,body.driving #bPhone{display:none!important}
 <div class="tr fadeHud" id="trHud">
   <div class="weap glass wcard">
     <svg class="gicon" data-g="pistol" width="50" height="30" viewBox="0 0 54 34" aria-hidden="true"><path d="M2 6h40l4 4h6v6H34l-4 4h-6l-2 12H10l3-14H2z" fill="#1A1A22" stroke="#fff" stroke-width="2"/></svg>
+    <svg class="gicon" data-g="smg" width="56" height="30" viewBox="0 0 60 34" aria-hidden="true" style="display:none"><path d="M2 8h44l4 4h8v6H40l-4 4h-4l-2 10h-8l2-10h-6l-2 10h-8l3-12H2z" fill="#1A1A22" stroke="#fff" stroke-width="2"/></svg>
+    <svg class="gicon" data-g="shotgun" width="74" height="30" viewBox="0 0 84 34" aria-hidden="true" style="display:none"><path d="M2 12h60v6H40v4h-8v-4H26l-8 10H6l6-10H2z" fill="#1A1A22" stroke="#fff" stroke-width="2"/><rect x="40" y="18" width="18" height="5" rx="2" fill="#1A1A22" stroke="#fff" stroke-width="2"/></svg>
     <svg class="gicon" data-g="rifle" width="70" height="30" viewBox="0 0 80 34" aria-hidden="true" style="display:none"><path d="M2 12h14l4-4h40v4h16v6H60l-6 4h-6l-2 10h-8l2-10H24l-6 8H6l4-10H2z" fill="#1A1A22" stroke="#fff" stroke-width="2"/></svg>
     <svg class="gicon" data-g="sniper" width="78" height="30" viewBox="0 0 90 34" aria-hidden="true" style="display:none"><path d="M2 16h20l4-4h50v4h12v4H58l-6 4h-6l-2 8h-8l2-8H26l-6 6H8l4-8H2z" fill="#1A1A22" stroke="#fff" stroke-width="2"/><rect x="34" y="4" width="22" height="6" rx="3" fill="#1A1A22" stroke="#fff" stroke-width="2"/></svg>
     <div><div id="ammo">12 / ∞</div><div id="wName" style="font-size:10px;font-weight:800;opacity:.75;letter-spacing:1px">PISTOL</div></div></div>
@@ -155,6 +164,7 @@ body.driving #heroSw,body.driving #bPhone{display:none!important}
 <div id="joy" class="glass"><div id="knob"></div></div>
 <button id="bJump" class="btn glass">JUMP</button>
 <button id="bPunch" class="btn" aria-label="Punch" style="display:none">✊<small>PUNCH</small></button>
+<button id="bNade" class="btn" aria-label="Throw grenade" style="display:none">💣<small>BOMB <span id="bNadeN">0</span></small></button>
 <button id="bFire2" class="btn" aria-label="Fire (left)"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg></button>
 <button id="bFire" class="btn" aria-label="Fire"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg></button>
 <button id="bAct" class="btn">GET IN</button>
@@ -165,6 +175,13 @@ body.driving #heroSw,body.driving #bPhone{display:none!important}
 <button id="bPhone" class="glass" aria-label="Phone"><svg width="20" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4"/></svg></button>
 <button id="bFocus" class="btn glass">FOCUS</button>
 <div id="focusFx"></div><div id="swFx"></div>
+<div id="guns" class="panel" hidden>
+  <h2>GUN STORE <span id="gCash" style="float:right;color:#7CFF9A"></span></h2>
+  <div class="row" id="gTabs"></div>
+  <div id="gList"></div>
+  <button class="chip" id="gAmmo" style="margin-top:8px">REFILL AMMO $100</button>
+  <button class="done" id="gDone">DONE</button>
+</div>
 <div id="ward" class="panel" hidden>
   <h2 id="wTitle">WARDROBE</h2>
   <div class="lbl">HERO</div><div class="row" id="wHero"></div>
@@ -220,13 +237,20 @@ body.driving #heroSw,body.driving #bPhone{display:none!important}
 <script src="3d/models/animals.js"></script>
 <script src="3d/models/props.js"></script>
 <script src="3d/models/props2.js"></script>
+<script src="3d/models/props4.js"></script>
 <script src="3d/models/vehicles.js"></script>
 <script src="3d/models/roadtex.js"></script>
 <script src="3d/models/sounds.js"></script>
 <script src="3d/models/guns.js"></script>
 <script src="3d/props3d.js"></script>
 <script src="3d/roads3d.js"></script>
+<script src="3d/models/guns2.js"></script>
+<script src="3d/guns3d.js"></script>
+<script src="3d/models/kit.js"></script>
+<script src="3d/kit3d.js"></script>
 <script src="3d/city.js"></script>
+<script src="3d/districts3d.js"></script>
+<script src="3d/zones3d.js"></script>
 <script src="3d/world2.js"></script>
 <script src="3d/world3.js"></script>
 <script src="3d/sound.js"></script>
