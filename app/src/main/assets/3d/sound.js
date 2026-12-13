@@ -53,6 +53,9 @@
     else { burst(0.28, 'bandpass', 1900, 0.9, 0.7 * fall, 0.002); thump(160, 0.16, 0.5 * fall); }
   };
   S.horn = function () { if (!S.ready) return; const t = now(); [392, 494].forEach((f) => { const os = ac.createOscillator(), g = ac.createGain(), lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1800; os.type = 'square'; os.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.12, t + 0.02); g.gain.setValueAtTime(0.12, t + 0.4); g.gain.linearRampToValueAtTime(0, t + 0.48); os.connect(lp); lp.connect(g); g.connect(master); os.start(t); os.stop(t + 0.5); }); };
+  // tiny UI tick: n clicks (the hidden map switch: 2 = on, 1 = off)
+  S.tap = function (n) { if (!S.ready) return; const t0 = now(); for (let i = 0; i < (n || 1); i++) { const t = t0 + i * 0.11, os = ac.createOscillator(), g = ac.createGain(); os.type = 'square'; os.frequency.setValueAtTime(1800, t); os.frequency.exponentialRampToValueAtTime(700, t + 0.03);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.09, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.045); os.connect(g); g.connect(master); os.start(t); os.stop(t + 0.06); } };
   S.splash = function () { if (S.ready) burst(0.7, 'lowpass', 1400, 0.5, 0.5, 0.01, 0.6); };
   S.crash = function (v) { if (S.ready) { burst(0.5, 'lowpass', 1800, 0.5, Math.min(1, v), 0.002); thump(70, 0.3, Math.min(1, v)); } };
   S.flesh = function (fem, dist) {

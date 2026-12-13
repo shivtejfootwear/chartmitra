@@ -29,11 +29,17 @@
     kt.add(name, cx - ox, 0.16, cz - oz, yaw);
     const w = b[2] - b[0], d = b[3] - b[1], q = Math.abs(Math.round(yaw / (Math.PI / 2))) % 2, hw = (q ? d : w) / 2, hd = (q ? w : d) / 2;
     W.colliders.push([cx - hw, cz - hd, cx + hw, cz + hd]);
+    W.enterable(name, cx, cz, hw, hd, yaw, 0.16 + b[4]);
     return [hw * 2, hd * 2, b[4]];
   }
   function helipad(m, x, y, z) { m.cyl(x, y, z, 5.2, 5.2, 0.12, 24, '#2E3138'); m.cyl(x, y + 0.12, z, 4.6, 4.6, 0.02, 24, '#F2F2F2', 0.4); m.cyl(x, y + 0.13, z, 4.2, 4.2, 0.02, 24, '#3A3D45');
     m.box(x - 1.3, y + 0.15, z, 0.5, 0.02, 3.6, '#FFD24A', 0.3); m.box(x + 1.3, y + 0.15, z, 0.5, 0.02, 3.6, '#FFD24A', 0.3); m.box(x, y + 0.15, z, 2.1, 0.02, 0.5, '#FFD24A', 0.3);
     for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; m.box(x + Math.cos(a) * 5, y + 0.15, z + Math.sin(a) * 5, 0.3, 0.12, 0.3, k % 2 ? '#4FA2FF' : '#FF4F4F', 1.0); } }
+  // every kit building gets a door you can walk into; it opens one of the furnished interiors (city.js W.INT)
+  const KTYPE = { tower_glass: 'office', tower_office: 'office', tower_slim: 'hotel', office_low: 'office', brick_mid: 'home', brick_wide: 'shop', brick_small: 'home', police_hq: 'office', bld_large: 'hotel', bld_medium: 'home', bld_small: 'home',
+    house_a: 'cabin', house_b: 'cabin', house_c: 'hut', house_d: 'cabin', mb_army_command_hq: 'office', mb_army_barracks_block: 'home', mb_army_mess_hall: 'bar', mb_base_armory: 'gunshop', mb_military_aircraft_hangar: 'gym', warehouse: 'shop' };
+  W.enterable = function (name, cx, cz, hw, hd, yaw, h) { const type = KTYPE[name]; if (!type) return; const q = Math.abs(Math.round(yaw / (Math.PI / 2))) % 2, ext = (q ? hw : hd) + 1.0, fx = Math.round(Math.sin(yaw)), fz = Math.round(Math.cos(yaw));
+    const door = [cx + fx * ext, cz + fz * ext]; W.bldgs.push({ type, region: 'city', cx, cz, w: hw * 2, d: hd * 2, h: h || 8, door, exit: [door[0] + fx * 0.6, door[1] + fz * 0.6], exitYaw: Math.atan2(fx, fz), stairs: null, tops: [], kit: name }); };
   const PR = () => window.NCProps;
   // West End: bus stand, market, homes, car park and a duck-pond park. j = 0 is the row by the ring road.
   function westBlock(m, i, j, x0, z0, x1, z1, cx, cz, w, d, deco) {

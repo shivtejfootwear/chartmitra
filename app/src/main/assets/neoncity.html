@@ -55,6 +55,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #bL{left:max(26px,env(safe-area-inset-left))}#bR{left:calc(max(26px,env(safe-area-inset-left)) + 106px)}
 #bGas{right:max(28px,env(safe-area-inset-right));bottom:34px;width:84px;height:120px;border-radius:22px;background:linear-gradient(180deg,#5CFF9A,#14A85A);box-shadow:0 0 18px rgba(60,255,140,.45),0 5px 0 #0A5A30;border:2px solid rgba(255,255,255,.8)}
 #bBrk{right:calc(max(28px,env(safe-area-inset-right)) + 98px);bottom:34px;width:76px;height:84px;border-radius:20px;background:linear-gradient(180deg,#FF7A8A,#C8202F);box-shadow:0 5px 0 #6A0A14;border:2px solid rgba(255,255,255,.8)}
+#bUp,#bDown{left:max(26px,env(safe-area-inset-left));width:70px;height:62px;border-radius:18px;flex-direction:column;font-size:20px;background:linear-gradient(180deg,#6FB8FF,#2563C8);box-shadow:0 4px 0 #123A7A;border:2px solid rgba(255,255,255,.8)}#bUp{bottom:226px}#bDown{bottom:156px}#bVFire{right:calc(max(28px,env(safe-area-inset-right)) + 98px);bottom:196px;width:76px;height:76px;border-radius:50%;background:radial-gradient(circle at 40% 30%,#FF8A8A,#D81B2A 60%,#7A0A12);border:3px solid rgba(255,255,255,.85);flex-direction:column;font-size:11px;font-weight:900}#bUp small,#bDown small{font-size:9px}
 #bHand{right:calc(max(28px,env(safe-area-inset-right)) + 98px);bottom:132px;width:76px;height:52px;border-radius:16px}
 #bHorn{right:calc(max(28px,env(safe-area-inset-right)) + 188px);bottom:34px;width:58px;height:58px;border-radius:50%}
 #bExit{right:max(28px,env(safe-area-inset-right));bottom:168px;width:84px;height:52px;border-radius:16px;background:linear-gradient(180deg,#7CFFE0,#16B89A);border:2px solid rgba(255,255,255,.8);box-shadow:0 4px 0 #063A30}
@@ -115,6 +116,7 @@ body.menu .btn,body.menu .dbtn,body.menu #joy,body.menu .mission,body.menu #cros
 #bigMapW{position:fixed;inset:0;z-index:30;background:#0A0618}
 #bmc{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #bigMapW .bmb{position:absolute;right:max(16px,env(safe-area-inset-right));width:52px;height:52px;border-radius:14px;border:0;color:#fff;font-size:24px;font-weight:900;background:rgba(30,20,60,.85)}
+#bigMapW #bmGps{position:absolute;left:max(6px,env(safe-area-inset-left));bottom:max(6px,env(safe-area-inset-bottom));width:72px;height:72px;border:0;padding:0;background:transparent;opacity:0;-webkit-tap-highlight-color:transparent;outline:none;z-index:2}
 #bigMapW .bmt{position:absolute;left:max(16px,env(safe-area-inset-left));top:12px;color:#fff;font-weight:900;font-size:16px;text-shadow:0 2px 0 #000}
 #bCam{left:calc(max(26px,env(safe-area-inset-left)) + 212px)!important;bottom:54px!important}
 body.driving #heroSw,body.driving #bPhone{display:none!important}
@@ -133,7 +135,7 @@ body.driving #heroSw,body.driving #bPhone{display:none!important}
 <canvas id="c"></canvas>
 <div id="stage"></div>
 <canvas id="ov"></canvas>
-<div id="bigMapW" hidden><canvas id="bmc"></canvas><div class="bmt">NEON CITY MAP · tap to set a waypoint</div><button class="bmb" id="bmClose" style="top:12px" aria-label="Close map">✕</button><button class="bmb" id="bmIn" style="top:76px" aria-label="Zoom in">+</button><button class="bmb" id="bmOut" style="top:140px" aria-label="Zoom out">−</button><button class="bmb" id="bmClear" style="top:204px;font-size:11px" aria-label="Clear waypoint">CLEAR</button></div>
+<div id="bigMapW" hidden><canvas id="bmc"></canvas><div class="bmt">NEON CITY MAP · tap to set a waypoint</div><button class="bmb" id="bmClose" style="top:12px" aria-label="Close map">✕</button><button class="bmb" id="bmIn" style="top:76px" aria-label="Zoom in">+</button><button class="bmb" id="bmOut" style="top:140px" aria-label="Zoom out">−</button><button class="bmb" id="bmClear" style="top:204px;font-size:11px" aria-label="Clear waypoint">CLEAR</button><button id="bmGps" aria-label=""></button></div>
 <div class="mapw"><canvas id="mm" width="120" height="120"></canvas></div>
 <div class="hpw glass"><b id="hp"></b></div><div id="hpNum">100</div><div id="search">SEARCHING</div><div id="wpDist"></div>
 <div id="hurt"></div>
@@ -219,6 +221,7 @@ body.driving #heroSw,body.driving #bPhone{display:none!important}
 <button id="bGas" class="dbtn"><svg width="34" height="34" viewBox="0 0 24 24"><path d="M12 3l7 9h-4v9H9v-9H5z" fill="#fff"/></svg>GAS</button>
 <button id="bBrk" class="dbtn"><svg width="30" height="30" viewBox="0 0 24 24"><path d="M12 21l-7-9h4V3h6v9h4z" fill="#fff"/></svg>BRAKE</button>
 <button id="bHand" class="dbtn glass">HANDBRAKE</button>
+<button id="bVFire" class="dbtn" style="display:none"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg>FIRE</button><button id="bUp" class="dbtn" style="display:none">▲<small>UP</small></button><button id="bDown" class="dbtn" style="display:none">▼<small>DOWN</small></button>
 <button id="bHorn" class="dbtn glass" aria-label="Horn"><svg width="28" height="28" viewBox="0 0 24 24" fill="#fff"><path d="M3 10h4l8-5v14l-8-5H3z"/><path d="M18 8a5 5 0 010 8" stroke="#fff" stroke-width="2" fill="none"/></svg></button>
 <button id="bExit" class="dbtn">EXIT</button>
 </div>

@@ -22,17 +22,17 @@
   const cellKeys = (x0, z0, x1, z1) => { const out = []; for (let i = Math.floor(x0 / CELL); i <= Math.floor(x1 / CELL); i++) for (let j = Math.floor(z0 / CELL); j <= Math.floor(z1 / CELL); j++) out.push(i * 100000 + j); return out; };
   W.index = function () { W._cg = new Map(); W.colliders.forEach((c) => cellKeys(c[0], c[1], c[2], c[3]).forEach((k) => { if (!W._cg.has(k)) W._cg.set(k, []); W._cg.get(k).push(c); })); W._bg = new Map(); W.blocks.forEach((b) => cellKeys(b[0] - 3, b[1] - 3, b[2] + 3, b[3] + 3).forEach((k) => { if (!W._bg.has(k)) W._bg.set(k, []); W._bg.get(k).push(b); })); };
   W.blocked = function (x, z, r) { const list = W._cg ? W._cg.get(Math.floor(x / CELL) * 100000 + Math.floor(z / CELL)) || [] : W.colliders; for (const c of list) if (x > c[0] - r && x < c[2] + r && z > c[1] - r && z < c[3] + r) return true;
-    if (W._cg && r > 0) { const near = new Set(); cellKeys(x - r, z - r, x + r, z + r).forEach((k) => (W._cg.get(k) || []).forEach((c) => near.add(c))); for (const c of near) if (x > c[0] - r && x < c[2] + r && z > c[1] - r && z < c[3] + r) return true; } return false; };
+    if (W._cg && r > 0 && (Math.floor((x - r) / CELL) !== Math.floor((x + r) / CELL) || Math.floor((z - r) / CELL) !== Math.floor((z + r) / CELL))) { const near = new Set(); cellKeys(x - r, z - r, x + r, z + r).forEach((k) => (W._cg.get(k) || []).forEach((c) => near.add(c))); for (const c of near) if (x > c[0] - r && x < c[2] + r && z > c[1] - r && z < c[3] + r) return true; } return false; };
   W.rayWall = function (ox, oz, dx, dz, max, skip) {
     let best = max;
     const bx0 = Math.min(ox, ox + dx * max), bx1 = Math.max(ox, ox + dx * max), bz0 = Math.min(oz, oz + dz * max), bz1 = Math.max(oz, oz + dz * max);
-    for (const c of W.colliders) {
+    // only the grid cells under the ray (thousands of colliders now: a full scan per shot / per cop made firing lag)
+    let list = W.colliders; if (W._cg) { const seen = new Set(); list = []; cellKeys(bx0, bz0, bx1, bz1).forEach((k) => { const cl = W._cg.get(k); if (cl) for (const c of cl) if (!seen.has(c)) { seen.add(c); list.push(c); } }); }
+    for (let n = 0; n < list.length; n++) { const c = list[n];
       if (c === skip || c[2] < bx0 || c[0] > bx1 || c[3] < bz0 || c[1] > bz1) continue;
       let t0 = 0, t1 = best;
-      for (const [o, d, lo, hi] of [[ox, dx, c[0], c[2]], [oz, dz, c[1], c[3]]]) {
-        if (Math.abs(d) < 1e-6) { if (o < lo || o > hi) { t0 = 1; t1 = 0; } continue; }
-        let a = (lo - o) / d, b = (hi - o) / d; if (a > b) [a, b] = [b, a]; t0 = Math.max(t0, a); t1 = Math.min(t1, b);
-      }
+      if (Math.abs(dx) < 1e-6) { if (ox < c[0] || ox > c[2]) continue; } else { let a = (c[0] - ox) / dx, b = (c[2] - ox) / dx; if (a > b) { const t = a; a = b; b = t; } t0 = Math.max(t0, a); t1 = Math.min(t1, b); }
+      if (Math.abs(dz) < 1e-6) { if (oz < c[1] || oz > c[3]) continue; } else { let a = (c[1] - oz) / dz, b = (c[3] - oz) / dz; if (a > b) { const t = a; a = b; b = t; } t0 = Math.max(t0, a); t1 = Math.min(t1, b); }
       if (t0 <= t1 && t0 < best && t0 > 0.3) best = t0;
     }
     return best;

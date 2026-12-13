@@ -8,7 +8,8 @@
   // static model with a square-ish collider (shrunk a bit so you can walk close)
   function prop(chunkOf, n, x, y, z, yaw, s, col) {
     const pr = PR(); if (!pr || !pr.has(n) && !pr.meta[n]) return null; const m = chunkOf(x, z); pr.intoKit(m, n, x, y, z, yaw || 0, s || 1);
-    const sz = pr.meta[n] ? pr.meta[n].size : pr.size(n); if (col !== false && sz) { const q = Math.abs(Math.round((yaw || 0) / (Math.PI / 2))) % 2, hw = (q ? sz[2] : sz[0]) * (s || 1) * 0.42, hd = (q ? sz[0] : sz[2]) * (s || 1) * 0.42; W.colliders.push([x - hw, z - hd, x + hw, z + hd]); }
+    const sz = pr.meta[n] ? pr.meta[n].size : pr.size(n); if (sz && W.enterable) { const q = Math.abs(Math.round((yaw || 0) / (Math.PI / 2))) % 2; W.enterable(n, x, z, (q ? sz[2] : sz[0]) * (s || 1) * 0.42, (q ? sz[0] : sz[2]) * (s || 1) * 0.42, yaw || 0, sz[1]); }
+    if (col !== false && sz) { const q = Math.abs(Math.round((yaw || 0) / (Math.PI / 2))) % 2, hw = (q ? sz[2] : sz[0]) * (s || 1) * 0.42, hd = (q ? sz[0] : sz[2]) * (s || 1) * 0.42; W.colliders.push([x - hw, z - hd, x + hw, z + hd]); }
     return sz;
   }
   function road(x, zFrom, zTo) { let hz = null; (W.routes || []).forEach((r) => r.pts.forEach((p) => { if (Math.abs(p[0] - x) < 8 && p[2] > 560 && p[2] < zFrom && (hz === null || p[2] < hz)) hz = p[2]; })); if (hz !== null) W.EXTRA_STRIPS.push([x, hz + 3, zTo]); }
@@ -26,7 +27,7 @@
     const m = chunkOf(x, z); m.box(x, 0, z, w, h, d, col, MT.METAL); m.box(x, h, z, w + 0.6, 0.5, d + 0.6, '#5A5E64', MT.METAL);
     for (let k = -w / 2 + 1; k < w / 2; k += 1.2) { m.box(x + k, 0.2, z + d / 2 + 0.02, 0.08, h - 0.4, 0.05, '#6E747A'); m.box(x + k, 0.2, z - d / 2 - 0.02, 0.08, h - 0.4, 0.05, '#6E747A'); }
     for (let k = 0; k < 3; k++) { const dx = x - w / 2 + w * (k + 0.5) / 3; m.box(dx, 0, z + d / 2 + 0.06, 4.2, 4.6, 0.1, '#B8BDC2', MT.METAL); for (let r = 0.3; r < 4.6; r += 0.35) m.box(dx, r, z + d / 2 + 0.12, 4.2, 0.04, 0.04, '#8E9398'); m.box(dx, 4.7, z + d / 2 + 0.2, 4.6, 0.4, 0.3, '#3A3E44'); }
-    m.box(x - w / 2 + 2.5, h - 2.2, z + d / 2 + 0.1, 3.6, 1, 0.06, '#FFD24A', 0.6); W.colliders.push([x - w / 2, z - d / 2, x + w / 2, z + d / 2]);
+    m.box(x - w / 2 + 2.5, h - 2.2, z + d / 2 + 0.1, 3.6, 1, 0.06, '#FFD24A', 0.6); W.colliders.push([x - w / 2, z - d / 2, x + w / 2, z + d / 2]); if (W.enterable) W.enterable('warehouse', x, z, w / 2, d / 2, 0, h);
   }
   function containers(chunkOf, x, z, n) { const cs = ['#C0392B', '#2E86C1', '#28B463', '#D68910', '#7D3C98', '#566573']; const m = chunkOf(x, z);
     for (let i = 0; i < n; i++) for (let l = 0; l < 1 + (i % 3 === 0 ? 1 : 0) + (i % 4 === 1 ? 1 : 0); l++) { const cx = x + i * 2.6, c = cs[(i * 7 + l * 3) % cs.length];
@@ -62,11 +63,13 @@
     [[bx0 + 4, bz0 + 4], [bx1 - 4, bz0 + 4], [bx0 + 4, bz1 - 4], [bx1 - 4, bz1 - 4]].forEach((p) => P('mb_sandbagged_lookout_tower', p[0], p[1], 0));
     for (let x = bx0 + 30; x < bx1 - 10; x += 48) { P('mb_fence_floodlight_pole', x, bz0 + 1.2, 0, false); P('mb_fence_floodlight_pole', x + 20, bz1 - 1.2, Math.PI, false); }
     // vehicle park
-    [['tank', -116], ['tank', -107], ['apc_army', -98], ['apc_army', -90], ['apc_tex', -82]].forEach((q) => P(q[0], q[1], 634, 0));
-    [['truck_army', -114], ['truck_army', -105], ['car_army', -96], ['car_army', -89]].forEach((q) => P(q[0], q[1], 652, Math.PI));
+    // these are real vehicles now (play.js spawns them from W.PARK_HEAVY) - get in and drive / fly them
+    const PH = (k, x, z, yaw, y) => { W.PARK_HEAVY = (W.PARK_HEAVY || []).concat([[k, x, z, yaw, y == null ? 0.03 : y]]); };
+    [['tank', -116], ['tank', -107], ['apc_army', -98], ['apc_army', -90], ['apc_tex', -82]].forEach((q) => PH(q[0], q[1], 634, 0));
+    [['truck_army', -114], ['truck_army', -105], ['car_army', -96], ['car_army', -89]].forEach((q) => PH(q[0], q[1], 652, Math.PI));
     // helipads with helicopters
     const m = chunkOf(6, 650); [[6, 626], [6, 649], [6, 672]].forEach((p) => pad(m, p[0], 0.03, p[1], 8.6));
-    P('heli_army', 6, 626, Math.PI / 2); P('heli_attack', 6, 649, Math.PI / 2); P('heli_transport2', 6, 672, Math.PI / 2);
+    PH('heli_army', 6, 626, Math.PI / 2); PH('heli_attack', 6, 649, Math.PI / 2); PH('heli_transport2', 6, 672, Math.PI / 2);
     P('mb_sand_sandbagwall_straight', -6, 615, 0, false); P('mb_sand_sandbagwall_curved', 17, 615, 0, false); P('mb_sand_sandbagwall_corner', -6, 686, 0, false);
     W.ARMY_BASE = [bx0, bz0, bx1, bz1]; W.SPOTS = (W.SPOTS || []).concat([['ARMY BASE', -95, 610], ['INDUSTRIAL YARD', -290, 625], ['PETROL PUMP', -228, 612]]);
     // submarine moored off the south shore
@@ -80,7 +83,7 @@
     const names = ['house_a', 'house_b', 'house_c', 'house_d'];
     for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2 + 0.2, rr = 19 + (k % 2) * 5, x = cx + Math.cos(a) * rr, z = cz + Math.sin(a) * rr, n = names[k % 4]; if (!kt.has(n)) continue;
       const b = kt.box(n), yaw = Math.atan2(cx - x, cz - z), c = Math.cos(yaw), s = Math.sin(yaw), mx = (b[0] + b[2]) / 2, mz = (b[1] + b[3]) / 2; kt.add(n, x - (mx * c + mz * s), 0, z - (-mx * s + mz * c), yaw);
-      const w = Math.max(b[2] - b[0], b[3] - b[1]) * 0.45; W.colliders.push([x - w, z - w, x + w, z + w]); }
+      const w = Math.max(b[2] - b[0], b[3] - b[1]) * 0.45; W.colliders.push([x - w, z - w, x + w, z + w]); if (W.enterable) { const sn = Math.round(Math.sin(yaw) * 2) / 2; W.bldgs.push({ type: k % 3 ? 'cabin' : 'hut', region: 'village', cx: x, cz: z, w: w * 2, d: w * 2, h: 7, door: [x + Math.sin(yaw) * (w + 1), z + Math.cos(yaw) * (w + 1)], exit: [x + Math.sin(yaw) * (w + 1.6), z + Math.cos(yaw) * (w + 1.6)], exitYaw: yaw, stairs: null, tops: [] }); } }
     for (let k = 0; k < 10; k++) { const a = rnd() * 6.28, x = cx + Math.cos(a) * 31, z = cz + Math.sin(a) * 28; m.box(x, 0, z, 1.2, 0.5, 0.9, '#C8A060'); }
     W.SPOTS = (W.SPOTS || []).concat([['STONEBROOK', cx, cz + 34]]);
   }
@@ -108,15 +111,15 @@
     ring(L.cx, L.cz, L.rx, L.rz, 16, 22); ring(C[0], C[1], 40, 30, 10, 12);
   }
   // emergency helipad with the air ambulance between West End and the city
-  function medPad(R, chunkOf) { const pr = PR(); if (!pr || !pr.has('heli_ambulance')) return; const x = -824, z = 540, m = chunkOf(x, z); pad(m, x, 0.02, z, 9); m.box(x, 0.14, z, 1.2, 0.02, 5, '#E53935', 0.3); m.box(x, 0.14, z, 5, 0.02, 1.2, '#E53935', 0.3); prop(chunkOf, 'heli_ambulance', x, 0.05, z, Math.PI / 2, 1); }
+  function medPad(R, chunkOf) { const pr = PR(); if (!pr || !pr.has('heli_ambulance')) return; const x = -824, z = 540, m = chunkOf(x, z); pad(m, x, 0.02, z, 9); m.box(x, 0.14, z, 1.2, 0.02, 5, '#E53935', 0.3); m.box(x, 0.14, z, 5, 0.02, 1.2, '#E53935', 0.3); W.PARK_HEAVY = (W.PARK_HEAVY || []).concat([['heli_ambulance', x, z, Math.PI / 2, 0.05]]); }
 
   // two parked fighter jets on the airport apron (F-16 model by Jeyhun1985, CC-BY 4.0)
-  function jets(R, chunkOf) { const pr = PR(); if (!pr || !pr.has('jet')) return; [[-1062, 662], [-1042, 662]].forEach((p) => prop(chunkOf, 'jet', p[0], W.terrainY(p[0], p[1]) + 0.02, p[1], 0, 1)); }
+  function jets(R, chunkOf) { const pr = PR(); if (!pr || !pr.has('jet')) return; [[-1062, 662], [-1042, 662]].forEach((p) => { W.PARK_HEAVY = (W.PARK_HEAVY || []).concat([['jet', p[0], p[1], Math.PI / 2, W.terrainY(p[0], p[1]) + 0.02]]); }); }
   const prev = W.buildDistricts;
   W.buildDistricts = function (R, chunkOf) {
     if (prev) prev(R, chunkOf);
     [southSide, village, peaks, jungle, medPad, jets].forEach((f) => { try { f(R, chunkOf); } catch (e) { console.error(e); } });
     // the parked police helicopter on the North Heights HQ roof
-    const pr = PR(); if (pr && W.HQ_PAD && pr.meta.heli_police) pr.intoKit(chunkOf(W.HQ_PAD[0], W.HQ_PAD[2]), 'heli_police', W.HQ_PAD[0], W.HQ_PAD[1] - 0.1, W.HQ_PAD[2], Math.PI / 2, 0.85);
+    if (W.HQ_PAD) W.PARK_HEAVY = (W.PARK_HEAVY || []).concat([['heli_police', W.HQ_PAD[0], W.HQ_PAD[2], Math.PI / 2, W.HQ_PAD[1] - 0.1]]);
   };
 })();

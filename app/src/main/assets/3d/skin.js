@@ -51,7 +51,8 @@
     Object.keys(A.clips).forEach((k) => { const c = A.clips[k]; clips[k] = { fps: c.fps, n: c.n, loop: c.loop, rot: b64(c.rot, Float32Array), hip: b64(c.hip, Float32Array), dur: (c.n - 1) / c.fps }; });
     const btex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, btex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, 4, n, 0, gl.RGBA, gl.FLOAT, null); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
     const model = { vao, count: idx.length, idxType: A.idx32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, groups: A.groups, tex, n, names: B.names, parent: B.parent, t: B.t, r: B.r, s: B.s, ibm: new Float32Array(B.ibm), clips, btex, pelvis: B.names.indexOf('pelvis'), height: A.height, kind: A.kind || 'human', hasCol: !!A.cols, hairTex: A.hairTex || {}, browTex: A.hairTex && A.hairTex.Hair_Long === 'hair2' && !A.hairTex.Hair_Beard ? 'hair2' : 'hair1' };
-    if (!R.onScene) { R.onScene = (c) => S.draw(gl, c); R.onShadow = (gl2, lvp) => S.drawShadow(gl, lvp); }
+    // chain onto hooks other modules (guns, buildings) may have set first, once
+    if (!S._hooked) { S._hooked = true; const ps = R.onScene, pd = R.onShadow; R.onScene = (c) => { S.draw(gl, c); if (ps) ps(c); }; R.onShadow = (gl2, lvp) => { S.drawShadow(gl, lvp); if (pd) pd(gl2, lvp); }; }
     S.ready = true; return model;
   };
   S.look = function (model, L) { L = Object.assign({ skin: 'skinD', tint: [1, 1, 1], mask: 'tee', top: [0.9, 0.9, 0.9], bot: [0.25, 0.32, 0.5], shoe: [0.92, 0.92, 0.94], denim: true, hair: null, beard: false, hairCol: [0.18, 0.12, 0.08], adj: null }, L || {}); const a = []; if (L.adj) Object.keys(L.adj).forEach((nm) => { const k = model.names.indexOf(nm); if (k >= 0) a[k] = L.adj[nm]; }); L.adjK = a; return L; };
