@@ -115,10 +115,16 @@
 
   // two parked fighter jets on the airport apron (F-16 model by Jeyhun1985, CC-BY 4.0)
   function jets(R, chunkOf) { const pr = PR(); if (!pr || !pr.has('jet')) return; [[-1062, 662], [-1042, 662]].forEach((p) => { W.PARK_HEAVY = (W.PARK_HEAVY || []).concat([['jet', p[0], p[1], Math.PI / 2, W.terrainY(p[0], p[1]) + 0.02]]); }); }
+  // roadside shrubs and wild bushes along every road outside the city (light: 2-3 blobs each)
+  function roadside(R, chunkOf) { let n = 0; const cols = ['#3E8A45', '#4C9A3C', '#5A8F3A', '#6E9A44'];
+    (W.routes || []).forEach((r) => { let acc = 0, sd = 1; for (let i = 1; i < r.pts.length && n < 520; i++) { const a = r.pts[i - 1], b = r.pts[i]; acc += Math.hypot(b[0] - a[0], b[2] - a[2]); if (acc < 24) continue; acc = 0; sd = -sd;
+      const yaw = Math.atan2(b[0] - a[0], b[2] - a[2]), off = 8.5 + rnd() * 3.5, x = b[0] + Math.cos(yaw) * off * sd, z = b[2] - Math.sin(yaw) * off * sd;
+      if (!W.isLand(x, z) || W.inCity(x, z) || (W.inDist && W.inDist(x, z, 6)) || W.blocked(x, z, 1.5)) continue; const y = W.terrainY(x, z) - 0.1, s = 0.8 + rnd() * 0.7, m = chunkOf(x, z), c = cols[Math.floor(rnd() * 4)];
+      m.ell(x, y + 0.45 * s, z, 0.9 * s, 0.6 * s, 0.9 * s, c, K.MAT.LEAF, 4); m.ell(x + 0.6 * s, y + 0.35 * s, z + 0.2 * s, 0.6 * s, 0.45 * s, 0.6 * s, cols[(Math.floor(rnd() * 4) + 1) % 4], K.MAT.LEAF, 4); if (rnd() < 0.4) m.ell(x - 0.5 * s, y + 0.3 * s, z - 0.3 * s, 0.5 * s, 0.4 * s, 0.5 * s, c, K.MAT.LEAF, 4); n++; } }); W._shrubs = n; }
   const prev = W.buildDistricts;
   W.buildDistricts = function (R, chunkOf) {
     if (prev) prev(R, chunkOf);
-    [southSide, village, peaks, jungle, medPad, jets].forEach((f) => { try { f(R, chunkOf); } catch (e) { console.error(e); } });
+    [southSide, village, peaks, jungle, medPad, jets, roadside].forEach((f) => { try { f(R, chunkOf); } catch (e) { console.error(e); } });
     // the parked police helicopter on the North Heights HQ roof
     if (W.HQ_PAD) W.PARK_HEAVY = (W.PARK_HEAVY || []).concat([['heli_police', W.HQ_PAD[0], W.HQ_PAD[2], Math.PI / 2, W.HQ_PAD[1] - 0.1]]);
   };

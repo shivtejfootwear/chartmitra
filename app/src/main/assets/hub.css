@@ -108,3 +108,6 @@ body.in-game #home{display:none}
 #hBg .ghost{position:absolute;width:120px;aspect-ratio:1;opacity:.14;filter:blur(1px)}
 #hBg .ghost svg{width:100%;height:100%}
 @keyframes hbgf{0%,100%{transform:translate(-50%,-50%) rotate(-6deg)}50%{transform:translate(-50%,-54%) rotate(-3deg)}}
+
+#hBg.photo::before{background:linear-gradient(180deg,rgba(20,6,40,.0),rgba(20,6,40,0) 55%,rgba(10,4,24,.55));inset:0}
+#hBg.photo{animation:hbgz 16s ease-in-out infinite alternate}@keyframes hbgz{from{background-size:auto 100%}to{background-size:auto 106%}}

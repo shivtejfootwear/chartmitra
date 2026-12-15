@@ -22,8 +22,9 @@
     // every game shows its own backdrop; the 3D city and hero belong to Neon City only
     const BG = { ludo: ['#5B3BEA', '#FF5FA2'], cricket: ['#0E5A2E', '#1D3E7A'], blocks: ['#0FA08A', '#6A3BEA'], metro: ['#FF7043', '#3A1A6A'], arrow: ['#FFB21F', '#E8407E'], penalty: ['#1B6E2A', '#0E2A4A'], stack: ['#2AB8E8', '#3A1A8A'] };
     const bg = $('hBg'), c3 = $('hc');
-    if (sel.id === 'neon') { bg.hidden = true; c3.style.visibility = 'visible'; }
-    else { const cc = BG[sel.id] || ['#3A1A8A', '#E8407E']; bg.style.background = `linear-gradient(160deg,${cc[0]},${cc[1]})`; const logo = window.KM_LOGO(sel);
+    // Neon City: a picture rendered from the game itself (RICO, MAYA and the Vortex GT at sunset) - no live 3D, so the home opens fast
+    if (sel.id === 'neon') { bg.style.background = 'url(img/home_neon.webp) center 38% / cover no-repeat, #2A1450'; $('hBgLogo').innerHTML = ''; bg.querySelectorAll('.ghost').forEach((n) => n.remove()); bg.classList.add('photo'); bg.hidden = false; c3.style.visibility = 'hidden'; }
+    else { bg.classList.remove('photo'); const cc = BG[sel.id] || ['#3A1A8A', '#E8407E']; bg.style.background = `linear-gradient(160deg,${cc[0]},${cc[1]})`; const logo = window.KM_LOGO(sel);
       $('hBgLogo').innerHTML = logo; bg.querySelectorAll('.ghost').forEach((n) => n.remove());
       [[6, 8, -14], [70, 4, 12], [78, 46, -8], [-4, 52, 16]].forEach((q) => { const d = document.createElement('div'); d.className = 'ghost'; d.style.left = q[0] + '%'; d.style.top = q[1] + '%'; d.style.transform = `rotate(${q[2]}deg)`; d.innerHTML = logo; bg.appendChild(d); });
       bg.hidden = false; c3.style.visibility = 'hidden'; }
@@ -59,6 +60,5 @@
       R.render(wide ? { eye: [2.2, 1.6, 10.5], at: [0.8, 1.0, 2.4], fov: 0.7 } : { eye: [0.9, 1.35, 9.4], at: [0.8, 0.35, 2.4], fov: 0.82 }, 3.0, dyn);
     } catch (e) { console.warn('3D background off:', e.message); }
   }
-  requestAnimationFrame(draw3d);
-  window.addEventListener('resize', () => { clearTimeout(draw3d.t); draw3d.t = setTimeout(draw3d, 200); });
+  // the old live 3D lobby is no longer drawn (the picture replaces it)
 })();

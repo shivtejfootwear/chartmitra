@@ -122,6 +122,10 @@
     }
     W.colliders.push([x - 0.35, z - 0.35, x + 0.35, z + 0.35]);
   }
+  // leafy street tree in a stone planter (sidewalks); trunk has a collider
+  function streetTree(m, x, z, s) { m.box(x, 0.16, z, 1.3, 0.34, 1.3, '#8C867A', MT.TILE); m.box(x, 0.5, z, 1.1, 0.03, 1.1, '#4A3424'); m.cyl(x, 0.5, z, 0.13 * s, 0.09 * s, 2.5 * s, 6, '#5A4030');
+    const c = rnd() < 0.5 ? '#3F8F48' : '#4E9A3E', c2 = rnd() < 0.5 ? '#5DAA4A' : '#357A3C'; m.ell(x, 3.1 * s, z, 1.55 * s, 1.15 * s, 1.55 * s, c, MT.LEAF, 5); m.ell(x + 0.55 * s, 3.6 * s, z - 0.35 * s, 1.0 * s, 0.85 * s, 1.0 * s, c2, MT.LEAF, 4); m.ell(x - 0.5 * s, 3.45 * s, z + 0.4 * s, 0.9 * s, 0.75 * s, 0.9 * s, c2, MT.LEAF, 4);
+    W.colliders.push([x - 0.35, z - 0.35, x + 0.35, z + 0.35]); }
   function bush(m, x, z, s) { for (let k = 0; k < 5; k++) m.ell(x + (rnd() - 0.5) * s, 0.25 * s + rnd() * 0.3 * s, z + (rnd() - 0.5) * s, 0.55 * s, 0.45 * s, 0.55 * s, rnd() < 0.5 ? '#3E8A45' : '#357A3C', MT.LEAF, 5); }
   function lamp(m, x, z, ry) { m.cyl(x, 0.18, z, 0.1, 0.07, 5.6, 8, '#2A2A35'); const dx = Math.sin(ry), dz = Math.cos(ry); m.box(x + dx * 0.8, 5.7, z + dz * 0.8, 0.12, 0.1, 1.8, '#2A2A35', 0, [0, ry, 0]); m.box(x + dx * 1.6, 5.55, z + dz * 1.6, 0.36, 0.14, 0.6, '#FFE7B0', 1.0, [0, ry, 0]); }
   function trafficLight(m, x, z, ry) { m.cyl(x, 0.18, z, 0.09, 0.09, 4.4, 8, '#22222C'); m.box(x, 3.4, z, 0.4, 1.1, 0.35, '#1A1A22', 0, [0, ry, 0]); const ox = Math.sin(ry) * 0.19, oz = Math.cos(ry) * 0.19; m.ball(x + ox, 4.2, z + oz, 0.11, '#4A1414'); m.ball(x + ox, 3.92, z + oz, 0.11, '#4A3A10'); m.ball(x + ox, 3.65, z + oz, 0.11, '#103A1A'); W.signals.push([x, z, ry]); }
@@ -183,6 +187,7 @@
   function outerBlock(m, x0, z0, x1, z1, dist) {
     m.box((x0 + x1) / 2, 0, (z0 + z1) / 2, x1 - x0 + 6, 0.16, z1 - z0 + 6, dist === 'docks' || dist === 'industrial' ? '#9A9AA2' : '#D8CFC8', MT.TILE);
     lamp(m, x0 - 2.2, z0 - 2.2, Math.PI * 1.25); lamp(m, x1 + 2.2, z1 + 2.2, Math.PI * 0.25); lamp(m, (x0 + x1) / 2, z1 + 2.2, 0);
+    if (dist !== 'docks' && dist !== 'industrial') [0.3, 0.7].forEach((t) => streetTree(m, x0 + (x1 - x0) * t, z0 - 2.0, 0.85 + rnd() * 0.3));
     if (dist === 'casa') {
       m.plane(x0, z0, x1, z1, 0.17, '#5E9A5A', MT.GRASS);
       const n = Math.max(2, Math.floor((x1 - x0) / 17)), rows = Math.max(1, Math.floor((z1 - z0) / 21)); for (let i = 0; i < n; i++) for (let j = 0; j < rows; j++) { const cx = x0 + (i + 0.5) * (x1 - x0) / n, cz = z0 + (j + 0.5) * (z1 - z0) / rows; if (rnd() < 0.12) { shops(m, cx, cz - 2, 12, 9); continue; } house(m, cx, cz - 3, 9 + rnd() * 3, 7.5 + rnd() * 1.5); }
@@ -247,6 +252,7 @@
       m.box((x0 + x1) / 2, 0, (z0 + z1) / 2, x1 - x0 + 6, 0.16, z1 - z0 + 6, '#D8C2CC', MT.TILE, null, '#E6D2DA');
       lamp(m, x0 - 2.2, z0 - 2.2, Math.PI * 1.25); lamp(m, x1 + 2.2, z1 + 2.2, Math.PI * 0.25); lamp(m, x0 - 2.2, z1 + 2.2, -Math.PI * 0.25); lamp(m, x1 + 2.2, z0 - 2.2, Math.PI * 0.75);
       trafficLight(m, x0 - 2.6, z0 - 1.2, Math.PI); trafficLight(m, x1 + 2.6, z1 + 1.2, 0);
+      [0.33, 0.67].forEach((t) => { streetTree(m, x0 + (x1 - x0) * t, z0 - 2.0, 0.9 + rnd() * 0.25); streetTree(m, x0 - 2.0, z0 + (z1 - z0) * t, 0.9 + rnd() * 0.25); });
       bench(m, (x0 + x1) / 2, z1 + 1.6, Math.PI); bush(m, x0 + 1.2, z1 + 1.4, 1.2); bush(m, x1 - 1.2, z1 + 1.4, 1.2); bush(m, x1 + 1.4, (z0 + z1) / 2, 1.1); m.cyl(x1 - 3, 0.16, z1 + 2.2, 0.28, 0.25, 0.9, 8, '#3A6A4A');
       m.cyl(x0 + 3, 0.16, z0 - 2.2, 0.14, 0.14, 0.6, 8, '#E53935'); m.ball(x0 + 3, 0.78, z0 - 2.2, 0.15, '#E53935');
       if (rnd() < 0.13) { m.plane(x0, z0, x1, z1, 0.17, '#4A9A5E', MT.GRASS); for (let i = 0; i < 10; i++) bush(m, x0 + 3 + rnd() * (x1 - x0 - 6), z0 + 3 + rnd() * (z1 - z0 - 6), 1 + rnd()); for (let i = 0; i < 7; i++) palm(m, x0 + 4 + rnd() * (x1 - x0 - 8), z0 + 4 + rnd() * (z1 - z0 - 8), 6 + rnd() * 4, 0.1 + rnd() * 0.2, rnd() * 6.28); m.box((x0 + x1) / 2, 0.17, (z0 + z1) / 2, 6, 0.6, 6, '#E8E4F0'); m.cyl((x0 + x1) / 2, 0.77, (z0 + z1) / 2, 2, 2, 0.3, 14, '#4FC3F7', 0.25); return; }

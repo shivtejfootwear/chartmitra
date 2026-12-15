@@ -31,7 +31,8 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 .hint{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);font-size:12px;font-weight:700;color:rgba(255,255,255,.75);text-shadow:0 1px 4px #000;pointer-events:none}
 #err{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:30px;background:#0B0618;font-size:18px}
 .hpw{position:fixed;left:max(14px,env(safe-area-inset-left));top:146px;width:124px;height:11px;border-radius:6px;overflow:hidden;padding:0;pointer-events:none}
-.hpw b{display:block;height:100%;width:100%;background:linear-gradient(90deg,#3DFF8A,#A6FF4F)}
+.hpw b{display:block;height:100%;width:100%;background:linear-gradient(90deg,#3DFF8A,#A6FF4F)}.hpw{position:fixed}#arm{position:absolute;left:0;top:0;height:4px;width:0;background:linear-gradient(90deg,#3FA0FF,#9FD2FF);box-shadow:0 0 6px #3FA0FF}
+.arow{display:flex;justify-content:space-between;padding:5px 0;opacity:.55;border-bottom:1px solid rgba(255,255,255,.06)}.arow.on{opacity:1;color:#FFD24A}
 #stars{display:flex;gap:2px}#stars svg{width:20px;height:20px}
 #hurt{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .15s;box-shadow:inset 0 0 90px 30px rgba(255,0,40,.55)}
 #bAim{right:calc(max(34px,env(safe-area-inset-right)) + 112px);bottom:100px;width:62px;height:62px}
@@ -138,7 +139,7 @@ body.driving #heroSw,body.driving #bPhone{display:none!important}
 <canvas id="ov"></canvas>
 <div id="bigMapW" hidden><canvas id="bmc"></canvas><div class="bmt">NEON CITY MAP · tap to set a waypoint</div><button class="bmb" id="bmClose" style="top:12px" aria-label="Close map">✕</button><button class="bmb" id="bmIn" style="top:76px" aria-label="Zoom in">+</button><button class="bmb" id="bmOut" style="top:140px" aria-label="Zoom out">−</button><button class="bmb" id="bmClear" style="top:204px;font-size:11px" aria-label="Clear waypoint">CLEAR</button><button id="bmGps" aria-label=""></button></div>
 <div class="mapw"><canvas id="mm" width="120" height="120"></canvas></div>
-<div class="hpw glass"><b id="hp"></b></div><div id="hpNum">100</div><div id="search">SEARCHING</div><div id="wpDist"></div>
+<div class="hpw glass"><b id="hp"></b><i id="arm"></i></div><div id="hpNum">100</div><div id="search">SEARCHING</div><div id="wpDist"></div>
 <div id="hurt"></div>
 <button id="bSet" class="glass" aria-label="Settings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2.2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button>
 <div id="setP" hidden><div class="sbox"><b class="st">SETTINGS</b>
@@ -148,7 +149,7 @@ body.driving #heroSw,body.driving #bPhone{display:none!important}
 <div class="srow"><span>AIM SENSITIVITY</span><input id="sAim" type="range" min="40" max="200" value="100"></div>
 <div class="srow"><span>AIM ASSIST</span><div class="seg" id="sAssist"><i>OFF</i><i>ON</i></div></div>
 <div class="srow"><span>AUTO SMOOTH (stops heating)</span><div class="seg" id="sAuto"><i>OFF</i><i>ON</i></div></div>
-<div style="font-size:10px;opacity:.7;line-height:1.35;margin:6px 0">Credits: vehicles "Free Low Poly Vehicles Pack" by RgsDev (CC BY 4.0) · F-16 by Jeyhun1985 (CC BY 4.0) · guns: RetroFleshed Arsenal 128 · Kenney.nl, Quaternius, KinemIQ, ambientCG (CC0)</div><button id="sClose" class="sbtn">DONE</button></div></div>
+<div class="srow"><span>ACHIEVEMENTS</span><b id="achN">0</b></div><div id="achL" style="font-size:11px;margin-bottom:8px"></div><div style="font-size:10px;opacity:.7;line-height:1.35;margin:6px 0">Credits: vehicles "Free Low Poly Vehicles Pack" by RgsDev (CC BY 4.0) · F-16 by Jeyhun1985 (CC BY 4.0) · guns: RetroFleshed Arsenal 128 · Kenney.nl, Quaternius, KinemIQ, ambientCG (CC0)</div><button id="sClose" class="sbtn">DONE</button></div></div>
 <button id="back" class="glass" aria-label="Back to Khel Mela"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M15 18l-6-6 6-6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <div class="mission glass"><small>MISSION</small><b id="mText"></b></div>
 <div class="tr fadeHud" id="trHud">
@@ -176,7 +177,7 @@ body.driving #heroSw,body.driving #bPhone{display:none!important}
 <button id="bWeap" class="btn glass"><svg width="26" height="18" viewBox="0 0 54 34" aria-hidden="true"><path d="M2 6h40l4 4h6v6H34l-4 4h-6l-2 12H10l3-14H2z" fill="#fff"/></svg><span id="bWeapName">PISTOL</span></button>
 <div class="focw"><b id="foc"></b></div>
 <button id="heroSw" class="glass" aria-label="Switch hero"><span class="av on" id="av0" style="background:#22A6C8">RICO</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg><span class="av" id="av1" style="background:#FF5FA2">MAYA</span></button>
-<button id="bPhone" class="glass" aria-label="Phone"><svg width="20" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4"/></svg></button>
+<button id="bPhone" class="glass" style="display:none" aria-label="Phone"><svg width="20" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4"/></svg></button>
 <button id="bFocus" class="btn glass">FOCUS</button>
 <div id="focusFx"></div><div id="swFx"></div>
 <div id="guns" class="panel" hidden>
