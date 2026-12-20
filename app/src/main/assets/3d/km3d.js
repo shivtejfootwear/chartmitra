@@ -73,7 +73,11 @@
   precision mediump float; out vec4 o; void main(){ o=vec4(1.); }`;
   const SKYFN = `
   uniform vec3 top, mid, low, horizon, sunDir, sunCol;
+  uniform sampler2D skyA, skyB; uniform float skyMix, skyOn, skyBri;
   vec3 sky(vec3 d){ float y=d.y; vec3 c = y>.25? mix(mid,top,smoothstep(.25,.75,y)) : y>.04? mix(low,mid,smoothstep(.04,.25,y)) : mix(horizon,low,smoothstep(-.02,.04,y));
+    if(skyOn>.001){ vec2 q=vec2(atan(d.z,d.x)*.1591549+.5, acos(clamp(y,0.,1.))*.2865789);
+      vec3 ph=mix(texture(skyA,q).rgb, texture(skyB,q).rgb, skyMix)*skyBri;
+      c=mix(c, mix(c,ph,.85), skyOn*smoothstep(.015,.26,y)); }
     float sd=max(dot(d,sunDir),0.); return c+sunCol*(pow(sd,600.)*4.+pow(sd,24.)*.4+pow(sd,4.)*.12); }
   float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
   float nz(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
@@ -82,6 +86,10 @@
   precision highp float; precision highp sampler2DShadow;
   in vec3 vN; in vec3 vC; in vec3 vW; in float vM; in vec4 vL; in vec3 vO; out vec4 o;
   uniform vec3 skyCol, gndCol, fogCol, camPos; uniform float fogD, time, useShadow, night, wet; uniform sampler2DShadow sm; uniform float smTexel;
+  uniform highp sampler2DArray gcol, gnrm; uniform float useGT;
+  vec3 gc(float L, vec2 uv){ return texture(gcol, vec3(uv, L)).rgb; }
+  vec3 gnm(float L, vec2 uv){ return texture(gnrm, vec3(uv, L)).rgb*2.-1.; }
+  float lum(vec3 c){ return dot(c, vec3(.299,.587,.114)); }
   ${SKYFN}
   float shadow(){ if(useShadow<.5) return 1.; vec3 q=vL.xyz/vL.w*.5+.5; if(q.x<0.||q.y<0.||q.x>1.||q.y>1.||q.z>1.) return 1.;
     float s=0.; float b=.0012; for(int i=-1;i<=1;i++) for(int j=-1;j<=1;j++) s+=texture(sm,vec3(q.xy+vec2(i,j)*smTexel,q.z-b)); return s/9.; }
@@ -92,10 +100,13 @@
     if(vM>0.005 && vM<1.5){ emi=vM; mt=0; }
     if(mt==4){ // asphalt
       float g=fbm(vW.xz*1.7)*.5+h(floor(vW.xz*22.))*.25; base*=.78+g*.45; float pd=max(smoothstep(.56,.66,fbm(vW.xz*.09+3.1)),wet*(.35+.65*smoothstep(.4,.6,fbm(vW.xz*.11+7.)))); base*=1.-smoothstep(.55,.7,fbm(vW.xz*.12))*.25; base*=1.-pd*.35; spec=.35+pd*1.2; gloss=40.+pd*120.; refl=.18+pd*.55;
-    } else if(mt==5){ // sidewalk tiles
+    } else if(mt==5){ // sidewalk tiles (ambientCG square concrete pavers)
       vec2 t=fract(vW.xz/1.2); float l=step(.04,t.x)*step(.04,t.y); base*=mix(.72,1.,l)*(.92+.12*h(floor(vW.xz/1.2))); spec=.15; gloss=20.;
-    } else if(mt==6){ base*=.88+.24*fbm(vW.xz*3.); }
-    else if(mt==7){ base*=.75+.45*fbm(vW.xz*2.5); }
+      if(useGT>.5){ vec2 q=vW.xz*.42; base=mix(base, base*gc(5.,q)*2.15, .8); if(nn.y>.5){ vec3 nm=gnm(5.,q); nn=normalize(nn+vec3(nm.x,0.,nm.y)*.5); } }
+    } else if(mt==6){ base*=.88+.24*fbm(vW.xz*3.); // sand_03
+      if(useGT>.5){ vec2 q=vW.xz*.33; base=mix(base, base*gc(3.,q)*2.05, .8); if(nn.y>.5){ vec3 nm=gnm(3.,q); nn=normalize(nn+vec3(nm.x,0.,nm.y)*.45); } } }
+    else if(mt==7){ base*=.75+.45*fbm(vW.xz*2.5); // grass keeps its colour, forest-floor grain on top
+      if(useGT>.5){ vec2 q=vW.xz*.4; base*=.5+1.25*lum(gc(0.,q)); if(nn.y>.5){ vec3 nm=gnm(0.,q); nn=normalize(nn+vec3(nm.x,0.,nm.y)*.55); } } }
     else if(mt==8){ spec=1.2; gloss=90.; refl=.45; }
     else if(mt==10){ spec=1.5; gloss=120.; refl=.7; base*=.5; }
     else if(mt==11){ spec=.35; gloss=30.; base*=.9+.2*nz(vW.xy*60.); }
@@ -110,11 +121,20 @@
       vec3 rk=mix(vec3(.4,.37,.34),vec3(.6,.56,.5),fbm(vec2(vW.x+vW.z,vW.y*1.6)*.3))*(.8+.3*n3); rk*=.92+.12*step(.5,fract(vW.y*.45+fbm(vW.xz*.15)*2.));
       vec3 dirt=vec3(.45,.36,.26)*(.85+.3*n2); float rkm=smoothstep(.26,.44,sl+(n2-.5)*.16), dm=smoothstep(.16,.26,sl)*(1.-rkm)*.6;
       float sn=smoothstep(110.,140.,vW.y+n1*30.)*(1.-smoothstep(.5,.75,sl));
-      base=mix(mix(mix(gr,dirt,dm),rk,rkm),vec3(.95,.97,1.)*(.92+.08*n2),sn)*mix(vec3(1.),base*1.5,.2); spec=.05; gloss=8.; }
+      vec3 sno=vec3(.95,.97,1.)*(.92+.08*n2);
+      if(useGT>.5){ vec2 q=vW.xz*.11, q2=vW.xz*.042;
+        gr*=.5+1.3*lum(gc(0.,q));                       // Poly Haven forest ground grain
+        dirt=mix(dirt, gc(1.,q)*1.25, .8);              // Poly Haven dirt floor
+        rk=mix(rk, gc(2.,q2)*1.45, .85);                // Poly Haven rock ground
+        sno=mix(sno, gc(4.,q2)*1.55, .7);               // ambientCG Snow015
+        vec3 nm=mix(gnm(0.,q), gnm(2.,q2), rkm); nn=normalize(nn+vec3(nm.x,0.,nm.y)*(.5-.3*sn)); }
+      base=mix(mix(mix(gr,dirt,dm),rk,rkm),sno,sn)*mix(vec3(1.),base*1.5,.2); spec=.05+sn*.35; gloss=8.+sn*50.; }
     else if(mt==19){ float s=fract(vW.y*.8+time*2.4+nz(vec2((vW.x+vW.z)*2.,0.))*.7); float f=nz(vec2((vW.x+vW.z)*7.,vW.y*2.+time*7.)); base=mix(vec3(.5,.72,.88),vec3(1.),smoothstep(.35,1.,f*.7+s*.5)); emi=.22; spec=.8; gloss=50.; }
     else if(mt==3){ // facade: frames, sills, windows
       vec2 q = abs(nn.x)>.5 ? vec2(vW.z,vW.y) : vec2(vW.x,vW.y); vec2 cell=vec2(2.6,3.2); vec2 f=fract(q/cell); vec2 id=floor(q/cell);
       bool side = abs(nn.y)<.5;
+      if(useGT>.5 && side){ float pick=step(.5,h(floor(vW.xz/37.)+.3)); vec2 fq=q*vec2(.115,.1);
+        base*=mix(gc(6.,fq), gc(7.,fq), pick)*2.0; }   // ambientCG Facade021A / Facade025B panels
       if(side && vW.y>3.3){
         float sill=step(.16,f.y)*step(f.y,.21); float frame=step(.13,f.x)*step(f.x,.87)*step(.2,f.y)*step(f.y,.8);
         float win=step(.17,f.x)*step(f.x,.83)*step(.24,f.y)*step(f.y,.76);
@@ -257,7 +277,8 @@
     const sk = this.sky; gl.useProgram(sk.p);
     gl.uniform3fv(sk.u.fw, fw); gl.uniform3fv(sk.u.rt, rt); gl.uniform3fv(sk.u.up, up);
     gl.uniform1f(sk.u.tanF, Math.tan(fov / 2)); gl.uniform1f(sk.u.asp, asp); gl.uniform1f(sk.u.time, time || 0);
-    ['top', 'mid', 'low', 'horizon', 'sunDir', 'sunCol'].forEach((k) => gl.uniform3fv(sk.u[k], e[k])); this.quad();
+    ['top', 'mid', 'low', 'horizon', 'sunDir', 'sunCol'].forEach((k) => gl.uniform3fv(sk.u[k], e[k]));
+    this.bindSky(sk, e, 0); this.quad();
     // --- scene
     gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT); gl.disable(gl.CULL_FACE);
     const mp = this.main; gl.useProgram(mp.p); gl.uniformMatrix4fv(mp.u.vp, false, vp); gl.uniformMatrix4fv(mp.u.model, false, IDENT);
@@ -265,6 +286,7 @@
     if (this.sm) { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.sm.t); gl.uniform1i(mp.u.sm, 2); gl.uniform1f(mp.u.smTexel, 1 / this.sm.size); gl.activeTexture(gl.TEXTURE0); }
     ['sunDir', 'sunCol', 'skyCol', 'gndCol', 'fogCol', 'horizon', 'top', 'mid', 'low'].forEach((k) => { if (mp.u[k]) gl.uniform3fv(mp.u[k], e[k]); });
     gl.uniform3fv(mp.u.camPos, cam.eye); gl.uniform1f(mp.u.fogD, e.fogD * (cam.fogK || 1)); if (mp.u.night) gl.uniform1f(mp.u.night, e.night == null ? 0.5 : e.night); if (mp.u.wet) gl.uniform1f(mp.u.wet, e.wet || 0); gl.uniform1f(mp.u.time, time || 0);
+    this.bindSky(mp, e, 3); this.bindGround(mp, 5);
     this.meshes.forEach((m) => { if (!visible(m)) return; gl.bindVertexArray(m.vao); gl.drawArrays(gl.TRIANGLES, 0, m.n); });
     if (dyn) dyn.forEach((d) => { gl.uniformMatrix4fv(mp.u.model, false, d.M); gl.bindVertexArray(d.m.vao); gl.drawArrays(gl.TRIANGLES, 0, d.m.n); });
     gl.uniformMatrix4fv(mp.u.model, false, IDENT); gl.bindVertexArray(null); if (this.onScene) this.onScene({ vp, e, cam, lvp, sm: this.sm }); gl.disable(gl.DEPTH_TEST);
@@ -291,6 +313,62 @@
     night: { sunCol: '#5A6AB8', skyCol: '#2A2A6A', gndCol: '#1A1028', fogCol: '#2A1840', horizon: '#3A2A6A', top: '#05051A', mid: '#120E3A', low: '#2A1A5A', fogD: 0.007, bloom: 1.2 }
   };
   const mixHex = (a, b, t) => { const A = hex(a), B = hex(b); return [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + (B[2] - A[2]) * t]; };
+  // ---------- real photo skies + PBR ground/facade material array ----------
+  RP.loadGround = function (A) {
+    const gl = this.gl; if (!A || this.G) return; const G = this.G = { sky: {}, skyReady: false, gReady: false };
+    const aniso = gl.getExtension('EXT_texture_filter_anisotropic');
+    const mkArr = (w, n) => {
+      const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t);
+      gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA8, w, w, n, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.REPEAT);
+      gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.REPEAT);
+      if (aniso) gl.texParameterf(gl.TEXTURE_2D_ARRAY, aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+      return t;
+    };
+    G.col = mkArr(A.w, A.n); G.nrm = mkArr(A.nw, A.n);
+    let left = A.n * 2;
+    const fill = (t, w, i, url) => { const im = new Image(); const done = () => { if (--left === 0) { [G.col, G.nrm].forEach((x) => { gl.bindTexture(gl.TEXTURE_2D_ARRAY, x); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); }); G.gReady = true; } };
+      im.onload = () => { try { gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, w, w, 1, gl.RGBA, gl.UNSIGNED_BYTE, im); } catch (err) { console.error('ground layer ' + i, err); } done(); };
+      im.onerror = done; im.src = url; };
+    A.col.forEach((u, i) => fill(G.col, A.w, i, u)); A.nrm.forEach((u, i) => fill(G.nrm, A.nw, i, u));
+    let sleft = Object.keys(A.sky || {}).length;
+    Object.keys(A.sky || {}).forEach((k) => {
+      const t = gl.createTexture(); G.sky[k] = t; const im = new Image();
+      const fin = () => { if (--sleft <= 0) G.skyReady = true; };
+      im.onload = () => { gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); fin(); };
+      im.onerror = fin; im.src = A.sky[k];
+    });
+  };
+  RP.dummies = function () {
+    const gl = this.gl; if (this._dmy) return this._dmy; const px = new Uint8Array([128, 128, 255, 255]);
+    const a = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, a); gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA8, 1, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    const b = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, b); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    return (this._dmy = { arr: a, tex: b });
+  };
+  RP.bindSky = function (p, e, u0) {
+    const gl = this.gl, G = this.G, D = this.dummies(); if (!p.u.skyA) return;
+    const on = G && G.skyReady && !e.skyOff, A = on ? (G.sky[e.skyA] || G.sky.day) : D.tex, B = on ? (G.sky[e.skyB] || G.sky.day) : D.tex;
+    gl.activeTexture(gl.TEXTURE0 + u0); gl.bindTexture(gl.TEXTURE_2D, A); gl.uniform1i(p.u.skyA, u0);
+    gl.activeTexture(gl.TEXTURE0 + u0 + 1); gl.bindTexture(gl.TEXTURE_2D, B); gl.uniform1i(p.u.skyB, u0 + 1);
+    if (p.u.skyMix) gl.uniform1f(p.u.skyMix, on ? (e.skyMix || 0) : 0);
+    if (p.u.skyOn) gl.uniform1f(p.u.skyOn, on ? (e.skyAmt == null ? 1 : e.skyAmt) : 0);
+    if (p.u.skyBri) gl.uniform1f(p.u.skyBri, e.skyBri == null ? 1 : e.skyBri);
+    gl.activeTexture(gl.TEXTURE0);
+  };
+  RP.bindGround = function (p, u0) {
+    const gl = this.gl, G = this.G, D = this.dummies(); if (!p.u.gcol) return;
+    const on = G && G.gReady;
+    gl.activeTexture(gl.TEXTURE0 + u0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, on ? G.col : D.arr); gl.uniform1i(p.u.gcol, u0);
+    gl.activeTexture(gl.TEXTURE0 + u0 + 1); gl.bindTexture(gl.TEXTURE_2D_ARRAY, on ? G.nrm : D.arr); gl.uniform1i(p.u.gnrm, u0 + 1);
+    if (p.u.useGT) gl.uniform1f(p.u.useGT, on && !this.noGT ? 1 : 0);
+    gl.activeTexture(gl.TEXTURE0);
+  };
   RP.setTime = function (h) {
     const e = this.env; let a, b, t;
     if (h >= 6 && h < 16.5) { a = 'day'; b = 'day'; t = 0; } else if (h >= 16.5 && h < 19) { a = 'day'; b = 'dusk'; t = (h - 16.5) / 2.5; } else if (h >= 19 && h < 21) { a = 'dusk'; b = 'night'; t = (h - 19) / 2; } else if (h >= 21 || h < 4.5) { a = 'night'; b = 'night'; t = 0; } else { a = 'night'; b = 'day'; t = (h - 4.5) / 1.5; }
@@ -300,6 +378,8 @@
     const ang = (h - 6) / 13 * Math.PI, el = Math.max(0.12, Math.sin(Math.min(Math.PI, Math.max(0, ang))) * 0.85);
     e.sunDir = norm([0.55 + Math.cos(ang) * 0.4, h > 19.5 || h < 5 ? 0.6 : el, -0.55]);
     e.night = (a === 'night' ? 1 - (b === 'day' ? t : 0) : 0) + (b === 'night' && a !== 'night' ? t : 0);
+    const PH = { day: 'day', dusk: 'eve', night: 'night' };
+    e.skyA = PH[a]; e.skyB = PH[b]; e.skyMix = t; e.skyBri = a === 'night' ? 1.35 : 1;
   };
   const IDENT = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
   M.mat = {

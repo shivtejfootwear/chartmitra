@@ -37,3 +37,16 @@ props4.js (tools/build_props4.py):
 - "F-16CM PoBIT with GBU-39 SDB" by Jeyhun1985 (https://sketchfab.com/Jeyhun1985), licensed CC-BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Converted to vertex colours and simplified.
 
 vehicles2.js (tools/build_vehicles2.py): "Vortex GT" sports car - FBX model supplied by the app owner; brand badges removed, new paint.
+
+--- Added 20 Dec 2026 (ground.js, kenney.js, furn3d.js) ---
+ground.js (tools/build_ground.py) - PBR material array + photo skies, all supplied by the app owner:
+- Poly Haven (CC0): forest_ground_04, dirt_floor, rocks_ground_02, sand_03, square_concrete_pavers;
+  skies venice_sunset (evening) and german_town_street (day). Resized to 512 px colour / 256 px normal.
+- ambientCG (CC0): Snow015 (snow line on the peaks), Facade021A and Facade025B (building panels),
+  Fabric087, NightEnvironmentHDRI011 (night sky), IndoorEnvironmentHDRI020 (indoor probe).
+- Quixel Megascans: industrial weathered plank bar wood.
+kenney.js (tools/build_kenney.py) - Kenney (www.kenney.nl), CC0 1.0 Public Domain:
+- Car Kit 1.1: 20 vehicles (sedan, sedan-sports, hatchback-sports, suv, suv-luxury, van, taxi, police,
+  ambulance, firetruck, garbage-truck, delivery, delivery-flat, truck, truck-flat, tractor,
+  tractor-shovel, tractor-police, race, race-future) with wheels split off, plus cones and crash debris.
+- Furniture Kit 1.0: 140 models, placed in the building interiors by 3d/furn3d.js.

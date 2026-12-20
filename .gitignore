@@ -5,3 +5,4 @@ local.properties
 site/
 *.apk
 node_modules/
+__pycache__/

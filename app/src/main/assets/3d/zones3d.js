@@ -121,10 +121,39 @@
       const yaw = Math.atan2(b[0] - a[0], b[2] - a[2]), off = 8.5 + rnd() * 3.5, x = b[0] + Math.cos(yaw) * off * sd, z = b[2] - Math.sin(yaw) * off * sd;
       if (!W.isLand(x, z) || W.inCity(x, z) || (W.inDist && W.inDist(x, z, 6)) || W.blocked(x, z, 1.5)) continue; const y = W.terrainY(x, z) - 0.1, s = 0.8 + rnd() * 0.7, m = chunkOf(x, z), c = cols[Math.floor(rnd() * 4)];
       m.ell(x, y + 0.45 * s, z, 0.9 * s, 0.6 * s, 0.9 * s, c, K.MAT.LEAF, 4); m.ell(x + 0.6 * s, y + 0.35 * s, z + 0.2 * s, 0.6 * s, 0.45 * s, 0.6 * s, cols[(Math.floor(rnd() * 4) + 1) % 4], K.MAT.LEAF, 4); if (rnd() < 0.4) m.ell(x - 0.5 * s, y + 0.3 * s, z - 0.3 * s, 0.5 * s, 0.4 * s, 0.5 * s, c, K.MAT.LEAF, 4); n++; } }); W._shrubs = n; }
+  // Kenney Car Kit street dressing (CC0): roadworks cones, crash debris, and service vehicles parked where they belong
+  function kenneyStreet(R, chunkOf) {
+    const pr = PR(); if (!pr || !pr.has('st_cone')) return;
+    const DEB = ['st_debris_tire', 'st_debris_door', 'st_debris_bumper', 'st_debris_spoiler_a', 'st_debris_plate_a', 'st_debris_drivetrain'];
+    let sets = 0;
+    (W.routes || []).forEach((r) => { let acc = 0;
+      for (let i = 2; i < r.pts.length - 2 && sets < 26; i++) { const a = r.pts[i - 1], b = r.pts[i];
+        acc += Math.hypot(b[0] - a[0], b[2] - a[2]); if (acc < 240) continue; acc = 0; if (rnd() < 0.45) continue;
+        const yaw = Math.atan2(b[0] - a[0], b[2] - a[2]), sd = rnd() < 0.5 ? 1 : -1, off = 4.6 + rnd() * 1.4;
+        const bx = b[0] + Math.cos(yaw) * off * sd, bz = b[2] - Math.sin(yaw) * off * sd;
+        if (!W.isLand(bx, bz) || W.blocked(bx, bz, 1.2)) continue;
+        sets++; const m = chunkOf(bx, bz);
+        for (let k = 0; k < 4; k++) { const t = (k - 1.5) * 2.6, x = bx + Math.sin(yaw) * t, z = bz + Math.cos(yaw) * t;
+          pr.into(m, rnd() < 0.25 ? 'st_cone_flat' : 'st_cone', x, W.terrainY(x, z) + 0.02, z, rnd() * 6.28, 0.9 + rnd() * 0.3); }
+        if (rnd() < 0.55) { const x = bx + Math.cos(yaw) * 1.6 * sd, z = bz - Math.sin(yaw) * 1.6 * sd;
+          pr.into(m, DEB[Math.floor(rnd() * DEB.length)], x, W.terrainY(x, z) + 0.03, z, rnd() * 6.28, 1); }
+        if (rnd() < 0.3) pr.into(m, 'st_box', bx + Math.cos(yaw) * 2.4 * sd, W.terrainY(bx, bz) + 0.02, bz - Math.sin(yaw) * 2.4 * sd, rnd() * 6.28, 1);
+      } });
+    const has = (k) => (window.NCVeh && NCVeh.has(k)) ? k : null;
+    const SP = [[-824, 552, 0, 'k_ambulance'], [-806, 540, Math.PI / 2, 'k_ambulance'],
+      [-318, 646, Math.PI / 2, 'k_garbage'], [-300, 646, Math.PI / 2, 'k_truck'], [-282, 646, Math.PI / 2, 'k_truck_flat'],
+      [-254, 646, Math.PI / 2, 'k_delivery'], [-236, 646, Math.PI / 2, 'k_delivery_flat'], [-218, 646, Math.PI / 2, 'k_firetruck'],
+      [-336, 612, -Math.PI / 2, 'k_van'], [-354, 612, -Math.PI / 2, 'k_suv']];
+    const park = SP.filter((q) => has(q[3])).filter((q) => W.isLand(q[0], q[1]));
+    if (park.length) W.DIST_PARK = (W.DIST_PARK || []).concat(park);
+    const vs = (W.SPOTS || []).find((q) => q[0] === 'STONEBROOK');
+    if (vs) { const T = [['k_tractor', 16, 4], ['k_tractor_shovel', 24, -10]].filter((q) => has(q[0]));
+      W.DIST_PARK = (W.DIST_PARK || []).concat(T.map((q) => [vs[1] + q[1], vs[2] + q[2], rnd() * 6.28, q[0]]).filter((q) => W.isLand(q[0], q[1]) && !W.blocked(q[0], q[1], 2.5))); }
+  }
   const prev = W.buildDistricts;
   W.buildDistricts = function (R, chunkOf) {
     if (prev) prev(R, chunkOf);
-    [southSide, village, peaks, jungle, medPad, jets, roadside].forEach((f) => { try { f(R, chunkOf); } catch (e) { console.error(e); } });
+    [southSide, village, peaks, jungle, medPad, jets, roadside, kenneyStreet].forEach((f) => { try { f(R, chunkOf); } catch (e) { console.error(e); } });
     // the parked police helicopter on the North Heights HQ roof
     if (W.HQ_PAD) W.PARK_HEAVY = (W.PARK_HEAVY || []).concat([['heli_police', W.HQ_PAD[0], W.HQ_PAD[2], Math.PI / 2, W.HQ_PAD[1] - 0.1]]);
   };

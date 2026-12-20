@@ -575,7 +575,7 @@
     { const f = new K.Mesh(); f.cyl(0, -0.12, 0, 0.16, 0.14, 0.16, 12, '#E8E8EE', MT.CHROME); for (let k = 0; k < 3; k++) f.box(0, -0.06, 0, 0.16, 0.025, 1.25, '#F2F2F6', 0, [0.05, k * 2.094, 0]); f.ball(0, -0.18, 0, 0.09, '#FFF6D8', 1.0); out.fan = { mesh: R.add(f, null, true), cols: [] }; }
     Object.keys(W.INT).forEach((type) => {
       const m = new K.Mesh(), ox = W.INT[type][0], oz = W.INT[type][1], rw = W.ROOM.w, rd = W.ROOM.d, rh = W.ROOM.h, cols = [];
-      if (type === 'home' || type === 'hut' || type === 'cabin') { homeRoom(m, type, ox, oz, cols); out[type] = { mesh: R.add(m, null, true), cols }; return; }
+      if (type === 'home' || type === 'hut' || type === 'cabin') { homeRoom(m, type, ox, oz, cols); if (window.NCFurn) try { NCFurn.dress(m, type, ox, oz, cols); } catch (e) { console.error('furn ' + type, e); } out[type] = { mesh: R.add(m, null, true), cols }; return; }
       const VC = { club: ['#22182E', '#1A1424'], bar: ['#5A3A28', '#7A5030'], gym: ['#E8E8EE', '#3A3A40'], hospital: ['#F4F8FA', '#DDE6EA'], gunshop: ['#3A3A40', '#5A5A60'], clothes: ['#FFFFFF', '#E8E2DA'], terminal: ['#EEF2F8', '#C9CED8'] }[type];
       const wall = VC ? VC[0] : type === 'hotel' ? '#F4E6D8' : type === 'shop' ? '#F2F2F6' : '#E6ECF4', floor = VC ? VC[1] : type === 'hotel' ? '#C9A88A' : type === 'shop' ? '#D8D8DE' : '#9AA6B8';
       m.plane(ox - rw / 2, oz - rd / 2, ox + rw / 2, oz + rd / 2, 0.01, floor, MT.TILE);
@@ -615,6 +615,7 @@
         m.box(ox - 8.8, 0, oz + 3, 1.6, 2.4, 2.6, '#7A5A3A'); bush(m, ox + 8.5, oz + 5.5, 0.8);
         cols.push([-7.2, -5.9, -2.8, -0.5], [-8.5, -5.5, -1.5, -4.4], [1.2, -6.8, 4.8, -6.2], [3.8, 2.4, 6.2, 3.6], [-9.6, 1.7, -8, 4.3]);
       }
+      if (window.NCFurn) try { NCFurn.dress(m, type, ox, oz, cols); } catch (e) { console.error('furn ' + type, e); }
       out[type] = { mesh: R.add(m, null, true), cols };
     });
     return out;

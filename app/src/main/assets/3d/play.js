@@ -14,6 +14,7 @@
   let R;
   try { R = new K.Renderer($('c'), { ss: 1, maxDpr: 2, shadowSize: 2048, shadowRange: 70, keep: !!window.KM_KEEP }); }
   catch (e) { $('err').hidden = false; return; }
+  try { R.loadGround((window.KM_ASSETS || {}).ground); } catch (e) { console.error('ground', e); }
   W.build(R); const SND = window.NCSound || { init() {}, update() {}, step() {}, shot() {}, horn() {}, splash() {}, crash() {}, hit() {} };
   let hour = 11; R.setTime(hour);
 
@@ -135,7 +136,9 @@
   let HWY = carCols;
   if (VK) {
     carCols = [['sedan', '#C9CED8'], ['sedan', '#8A1C1C'], ['hatchback', '#E8A21A'], ['hatchback', '#2A6FDB'], ['suv', '#1E1E24'], ['suv', '#F2F2F2'], ['pickup', '#2E5E3A'], ['muscle', '#D4C21A'], ['muscle_2', '#5A5F6A'], ['sports', '#C8102E'], ['roadster', '#1E50C8'], ['saloon', null], ['saloon', '#7A0A18'], ['coupe', '#C8102E'], ['coupe', '#F4F4F4'], ['estate', null], ['estate', '#1E5A3A'], ['van', '#F2F2F2'], ['limousine', null]].map((q) => VK(q[0], q[1]));
-    HWY = carCols.concat(['bus', 'truck', 'truck_with_trailer', 'van', 'ambulance', 'firetruck', 'pickup', 'monster_truck'].map((k) => VK(k)));
+    const KCARS = ['k_sedan', 'k_sedan_sport', 'k_hatch_sport', 'k_suv', 'k_suv_lux', 'k_van', 'k_taxi', 'k_delivery', 'k_delivery_flat', 'k_race', 'k_race_future'].filter((k) => NCVeh.has(k));
+    carCols = carCols.concat(KCARS.map((k) => VK(k))).filter(Boolean);
+    HWY = carCols.concat(['bus', 'truck', 'truck_with_trailer', 'van', 'ambulance', 'firetruck', 'pickup', 'monster_truck', 'k_truck', 'k_truck_flat', 'k_garbage', 'k_ambulance', 'k_firetruck', 'k_tractor', 'k_tractor_shovel'].filter((k) => NCVeh.has(k)).map((k) => VK(k))).filter(Boolean);
     meshes.pink = VK('coupe', '#FF4FA0'); meshes.blue = VK('saloon', '#1E7BFF'); meshes.police = POL[0]; meshes.taxi = VK('taxi');
   }
   const brakeMesh = (() => { const m = new K.Mesh(); m.box(-0.4, 0, 0, 0.16, 0.09, 0.05, '#FF1A10', 1.0); m.box(0.4, 0, 0, 0.16, 0.09, 0.05, '#FF1A10', 1.0); return R.add(m, null, true); })();
@@ -767,16 +770,34 @@
   }
   function bar(x, y, z, hp, label) { const p = project(x, y, z); if (!p || p[2] > 60) return; const w = 46, h = 6; og.fillStyle = 'rgba(0,0,0,.6)'; og.fillRect(p[0] - w / 2 - 1, p[1] - 1, w + 2, h + 2); og.fillStyle = hp > 60 ? '#5CFF7A' : hp > 30 ? '#FFD24A' : '#FF4A4A'; og.fillRect(p[0] - w / 2, p[1], w * Math.max(0, hp) / 100, h); if (label) { og.font = '700 10px Inter, sans-serif'; og.textAlign = 'center'; og.fillStyle = '#9FC8FF'; og.fillText(label, p[0], p[1] - 3); } }
   // ---------- weather: sunny, cloudy, rain, storm, fog ----------
-  const WX = { SUNNY: [0, 0, 0, 0], CLOUDY: [0.65, 0, 0.1, 0], RAIN: [0.85, 0.7, 0.25, 0], STORM: [1, 1, 0.35, 1], FOGGY: [0.5, 0, 1, 0] }, WXI = { SUNNY: '☀', CLOUDY: '☁', RAIN: '☂', STORM: '⚡', FOGGY: '≋' };
+  const WX = { SUNNY: [0, 0, 0, 0], CLOUDY: [0.65, 0, 0.1, 0], RAIN: [0.85, 0.7, 0.25, 0], STORM: [1, 1, 0.35, 1], FOGGY: [0.5, 0, 1, 0], SNOW: [0.8, 0, 0.45, 0] }, WXI = { SUNNY: '☀', CLOUDY: '☁', RAIN: '☂', STORM: '⚡', FOGGY: '≋', SNOW: '❄' };
   let wxName = 'SUNNY', wx = [0, 0, 0, 0], wxNext = 13 + Math.random() * 3, rainDrops = [], lightT = 0, thunderT = 0;
-  function pickWeather() { const r = Math.random(); wxName = r < 0.38 ? 'SUNNY' : r < 0.6 ? 'CLOUDY' : r < 0.78 ? 'RAIN' : r < 0.9 ? 'STORM' : 'FOGGY'; post('@neonweather', { SUNNY: 'Clear skies over Neon City ☀', CLOUDY: 'Clouds rolling in over the bay ☁', RAIN: 'Rain hitting the boulevard, drive slow ☂', STORM: 'Storm warning! Stay off the beach ⚡', FOGGY: 'Thick fog on the water this hour ≋' }[wxName]); }
+  const SNOWY = () => wxName === 'SNOW' ? 1 : 0; let snowAmt = 0, frameDt = 0.016;
+  // rain streaks and snowflakes on the 2D overlay - costs nothing in 3D and reads clearly on a phone
+  function precip(og, w, h, dt) {
+    const rn = wx[1], sn = snowAmt; const want = P.inside ? 0 : Math.round(rn * 150 + sn * 120);
+    while (rainDrops.length > want) rainDrops.pop();
+    while (rainDrops.length < want) rainDrops.push({ x: Math.random() * w, y: Math.random() * h, s: 0.5 + Math.random(), d: Math.random() * 6.28 });
+    if (!rainDrops.length) return;
+    const snowy = sn > rn;
+    if (snowy) { og.fillStyle = 'rgba(255,255,255,.85)';
+      rainDrops.forEach((q) => { q.d += dt * 1.4; q.y += (28 + q.s * 34) * dt; q.x += Math.sin(q.d) * 22 * dt; if (q.y > h) { q.y = -6; q.x = Math.random() * w; }
+        og.beginPath(); og.arc(q.x, q.y, 1.1 + q.s * 1.7, 0, 6.2832); og.fill(); });
+    } else { og.strokeStyle = 'rgba(190,215,255,.55)'; og.lineWidth = 1.3; og.beginPath();
+      rainDrops.forEach((q) => { q.y += (620 + q.s * 420) * dt; q.x -= 90 * dt; if (q.y > h) { q.y = -20; q.x = Math.random() * w; }
+        og.moveTo(q.x, q.y); og.lineTo(q.x + 3, q.y - 15 - q.s * 11); }); og.stroke(); }
+  }
+  function pickWeather() { const r = Math.random(); wxName = r < 0.34 ? 'SUNNY' : r < 0.55 ? 'CLOUDY' : r < 0.72 ? 'RAIN' : r < 0.83 ? 'STORM' : r < 0.92 ? 'SNOW' : 'FOGGY'; post('@neonweather', { SUNNY: 'Clear skies over Neon City ☀', CLOUDY: 'Clouds rolling in over the bay ☁', RAIN: 'Rain hitting the boulevard, drive slow ☂', STORM: 'Storm warning! Stay off the beach ⚡', FOGGY: 'Thick fog on the water this hour ≋', SNOW: 'Snow falling over the city ❄' }[wxName]); }
   function applyEnv() {
     R.setTime(hour); const e = R.env, c = wx[0], rn = wx[1], fg = wx[2], gr = (k, g) => { e[k] = e[k].map((v) => v + (g - v) * c * 0.75); };
     const g = 0.42 * (1 - (e.night || 0) * 0.75); ['top', 'mid', 'low', 'horizon', 'skyCol', 'fogCol'].forEach((k) => gr(k, g)); e.sunCol = e.sunCol.map((v) => v * (1 - c * 0.62));
     e.fogD = e.fogD * (1 + fg * 4 + rn * 1.2); e.bloom = e.bloom * (1 - c * 0.3); e.wet = Math.max(rn, e.wet0 || 0);
+    if (snowAmt > 0.01) { const wht = (k, g) => { e[k] = e[k].map((v) => v + (g - v) * snowAmt * 0.45); };
+      ['top', 'mid', 'low', 'horizon', 'skyCol', 'fogCol', 'gndCol'].forEach((k) => wht(k, 0.78 * (1 - (e.night || 0) * 0.7))); e.skyAmt = 1 - snowAmt * 0.8; }
   }
   function weatherStep(dt) {
     const tgt = WX[wxName]; for (let i = 0; i < 4; i++) wx[i] += (tgt[i] - wx[i]) * Math.min(1, dt * 0.15);
+    snowAmt += (SNOWY() - snowAmt) * Math.min(1, dt * 0.15);
     if (hour >= wxNext && hour < wxNext + 0.5) { pickWeather(); wxNext = (hour + 3 + Math.random() * 3) % 24; }
     if (wx[3] > 0.5 && Math.random() < dt * 0.12) { lightT = 0.35; thunderT = 0.6 + Math.random() * 1.6; }
     if (thunderT > 0) { thunderT -= dt; if (thunderT <= 0 && SND.thunder) SND.thunder(); }
@@ -917,7 +938,7 @@
 
   // ---------- draw ----------
   function frame(now) { if (window.kmPaused) { last = now; return requestAnimationFrame(frame); } if (now - last < 1000 / CFG.fps - 3) return requestAnimationFrame(frame); const raw = (now - last) / 1000, rdt = Math.max(0, Math.min(0.05, raw)); last = now;
-    frameT = lerp(frameT, Math.min(raw, 0.2), 0.05); if (CFG.auto) { if (frameT > 1.45 / CFG.fps) { slowT += raw; if (slowT > 3 && autoDpr < 0.9) { autoDpr += 0.15; slowT = 0; applyGfx(); } } else if (frameT < 1.1 / CFG.fps) { slowT -= raw; if (slowT < -12 && autoDpr > 0) { autoDpr = Math.max(0, autoDpr - 0.15); slowT = 0; applyGfx(); } } } const dt = rdt * (slow || stuntSlow > 0 ? 0.35 : 1); stuntSlow = Math.max(0, stuntSlow - rdt); try { meta(rdt); update(dt); draw(); hud(); } catch (e) { console.error(e); } requestAnimationFrame(frame); }
+    frameT = lerp(frameT, Math.min(raw, 0.2), 0.05); if (CFG.auto) { if (frameT > 1.45 / CFG.fps) { slowT += raw; if (slowT > 3 && autoDpr < 0.9) { autoDpr += 0.15; slowT = 0; applyGfx(); } } else if (frameT < 1.1 / CFG.fps) { slowT -= raw; if (slowT < -12 && autoDpr > 0) { autoDpr = Math.max(0, autoDpr - 0.15); slowT = 0; applyGfx(); } } } const dt = rdt * (slow || stuntSlow > 0 ? 0.35 : 1); stuntSlow = Math.max(0, stuntSlow - rdt); frameDt = Math.min(0.05, rdt); try { meta(rdt); update(dt); draw(); hud(); } catch (e) { console.error(e); } requestAnimationFrame(frame); }
   function draw() { skCount = 0; anCount = 0;
     const L = [];
     if (!window.NCnoPeople) vehicles.forEach((v) => { if (Math.hypot(v.x - cam.eye[0], v.z - cam.eye[2]) >= 230) return; let vy, pit = 0; if (v.type === 'boat') vy = W.waterSurf(v.x, v.z) - 0.5 + Math.sin(time * 2 + v.x) * 0.06; else if (v.route || v.air) { vy = v.y; pit = v.pitch || 0; } else if (v.jy != null) { vy = v.jy; pit = v.jpit || 0; } else if (v.ramp) { vy = v.rampH; pit = Math.atan2(v.ramp.H, v.ramp.L); } else { const f = fwd(v.yaw), a = W.terrainY(v.x + f[0] * 1.8, v.z + f[1] * 1.8), b = W.terrainY(v.x - f[0] * 1.8, v.z - f[1] * 1.8); vy = (a + b) / 2; pit = Math.atan2(a - b, 3.6); } v.vy = vy; if (v.heavy && !v.dead && HK[v.heavy]) drawHeavy(L, v, vy, pit); else if (v.kit) drawKit(L, v, vy, pit); else L.push({ m: v.mesh, M: mul(T(v.x, vy, v.z), mul(Ry(v.yaw), mul(Rx(-pit), K.mat.Rz(v.lean || 0)))) }); });
@@ -1015,6 +1036,7 @@
   // health bars, rain and lightning drawn over the 3D view
   function overlay() {
     const w = innerWidth, h = innerHeight; if (ov.width !== w) { ov.width = w; ov.height = h; } og.clearRect(0, 0, w, h);
+    precip(og, w, h, frameDt);
     cops.forEach((c) => { if (c.dead) return; const d = Math.hypot(c.x - P.x, c.z - P.z); if (d < 45 || c.barT > 0) bar(c.x, W.groundY(c.x, c.z) + 2.2, c.z, c.hp, 'POLICE'); });
     people.forEach((p) => { if (p.dead > 0 || !(p.barT > 0)) return; p.barT -= 1 / 60; const q = personPos(p); bar(q[0], W.groundY(q[0], q[1]) + 2.2, q[1], p.hp); });
     animals.forEach((a) => { if (a.dead > 0 || !(a.barT > 0)) return; bar(a.x, W.groundY(a.x, a.z) + a.A.h + 0.9, a.z, a.hp / a.A.hp * 100); });
