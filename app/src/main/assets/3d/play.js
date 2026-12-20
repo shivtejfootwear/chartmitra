@@ -1,6 +1,6 @@
 // Neon City gameplay v2: walk/run, swim, cars, boats; pistol, rifle, sniper with AIM and SCOPE;
 // people walking around blocks, traffic, police chase, wanted stars, health, missions.
-(function () {
+(async function () {
   const K = window.KM3D, W = window.NC, mat = K.mat, T = mat.T, Ry = mat.Ry, Rx = mat.Rx, S = mat.S, mul = mat.mul;
   const $ = (id) => document.getElementById(id);
   const fwd = (a) => [Math.sin(a), Math.cos(a)];
@@ -13,9 +13,11 @@
 
   let R;
   try { R = new K.Renderer($('c'), { ss: 1, maxDpr: 2, shadowSize: 2048, shadowRange: 70, keep: !!window.KM_KEEP }); }
-  catch (e) { $('err').hidden = false; return; }
+  catch (e) { $('err').hidden = false; if (window.KMDONE) KMDONE(); return; }
   try { R.loadGround((window.KM_ASSETS || {}).ground); } catch (e) { console.error('ground', e); }
-  W.build(R); const SND = window.NCSound || { init() {}, update() {}, step() {}, shot() {}, horn() {}, splash() {}, crash() {}, hit() {} };
+  await W.build(R);
+  if (window.KMTICK) await KMTICK(74, 'Waking the city up');
+  const SND = window.NCSound || { init() {}, update() {}, step() {}, shot() {}, horn() {}, splash() {}, crash() {}, hit() {} };
   let hour = 11; R.setTime(hour);
 
   const guns = W.gunMeshes(R);
@@ -130,6 +132,7 @@
   const meshes = { pink: W.carMesh(R, '#FF4FA0', { glow: '#FF2BD6', stripe: '#FFFFFF' }), blue: W.carMesh(R, '#1E7BFF', { stripe: '#F2F2F2' }), police: W.carMesh(R, '#F2F2F2', { police: true }), taxi: W.carMesh(R, '#FFC21F', { taxi: true }), boat: W.boatMesh(R), bike: W.bikeMesh(R, '#E0A21A'), bike2: W.bikeMesh(R, '#E53935') };
   let carCols = ['#4FD8FF', '#9B6BFF', '#FFFFFF', '#FF7043', '#2A2A35', '#E53935'].map((c, i) => W.carMesh(R, c, { type: i % 2 ? 'sedan' : 'sports' }));
   // ---------- real 3D vehicles (RgsDev pack CC-BY 4.0 + owner's cars): body + spinning/steering wheels ----------
+  if (window.KMTICK) await KMTICK(75, 'Bringing out the cars');
   const VK = window.NCVeh && NCVeh.list.length ? (k, c) => NCVeh.kit(R, k, c ? K.hex(c) : null) : null;
   const HANDLE = { vortex: [50, 18, 2.15], sports: [46, 17, 2.1], coupe: [46, 17, 2.1], roadster: [44, 16, 2.1], police_sports: [47, 17, 2.1], muscle: [42, 16, 1.9], muscle_2: [42, 16, 1.9], police_muscle: [43, 16, 1.9], sedan: [37, 13, 1.9], saloon: [39, 14, 1.9], estate: [38, 13, 1.9], taxi: [36, 12, 1.9], police_sedan: [40, 14, 1.95], hatchback: [34, 13, 2.0], suv: [35, 11, 1.75], police_suv: [37, 12, 1.8], pickup: [34, 11, 1.7], monster_truck: [32, 12, 1.6], van: [31, 9, 1.6], ambulance: [34, 10, 1.6], limousine: [32, 9, 1.3], bus: [24, 6, 1.15], firetruck: [28, 7, 1.25], truck: [26, 6, 1.2], truck_with_trailer: [22, 5, 0.95] };
   const POL = VK ? ['police_sedan', 'police_suv', 'police_muscle', 'police_sports'].map((k) => VK(k)) : null;
@@ -168,6 +171,7 @@
   const post = (who, t) => { feed.unshift([who, t]); if (feed.length > 30) feed.pop(); };
   const vehicles = [];
   const addVeh = (type, mesh, x, z, yaw, extra) => { const kit = mesh && mesh.isKit ? mesh : null; const v = Object.assign({ type, mesh: kit ? kit.body : mesh, kit, x, z, yaw, speed: 0, ai: false, hp: 100 }, extra || {}); vehicles.push(v); return v; };
+  if (window.KMTICK) await KMTICK(77, 'Putting cars on the road');
   const pinkCar = addVeh('car', meshes.pink, 101.5, 13, Math.PI);
   addVeh('bike', meshes.bike, 101.8, 23, Math.PI); addVeh('car', meshes.blue, 101.5, 30, Math.PI); addVeh('bike', meshes.bike2, 56, -2, 0);
   addVeh('car', meshes.police, -3, -63, 0); addVeh('car', carCols[0], 95, -60, Math.PI); addVeh('car', carCols[1], 63, 30, Math.PI / 2);
@@ -724,6 +728,7 @@
   }
 
   // ===================== Build A: damage, police on foot, witnesses, search, interiors, roofs, weather =====================
+  if (window.KMTICK) await KMTICK(80, 'Furnishing the buildings');
   const interiors = W.buildInteriors(R);
   const fxMesh = {}; [['spark', '#FFD24A', 1.0, 0.05], ['fire', '#FF7A1A', 1.0, 0.35], ['smoke', '#4A4650', 0, 0.45], ['debris', '#1A1614', 0, 0.12]].forEach((q) => { const m = new K.Mesh(); m.ball(0, 0, 0, q[3], q[1], q[2], 1, 5); fxMesh[q[0]] = R.add(m, null, true); });
   const wreckMesh = W.carMesh(R, '#1E1A18', { type: 'sedan' });
@@ -790,7 +795,7 @@
   function pickWeather() { const r = Math.random(); wxName = r < 0.34 ? 'SUNNY' : r < 0.55 ? 'CLOUDY' : r < 0.72 ? 'RAIN' : r < 0.83 ? 'STORM' : r < 0.92 ? 'SNOW' : 'FOGGY'; post('@neonweather', { SUNNY: 'Clear skies over Neon City ☀', CLOUDY: 'Clouds rolling in over the bay ☁', RAIN: 'Rain hitting the boulevard, drive slow ☂', STORM: 'Storm warning! Stay off the beach ⚡', FOGGY: 'Thick fog on the water this hour ≋', SNOW: 'Snow falling over the city ❄' }[wxName]); }
   function applyEnv() {
     R.setTime(hour); const e = R.env, c = wx[0], rn = wx[1], fg = wx[2], gr = (k, g) => { e[k] = e[k].map((v) => v + (g - v) * c * 0.75); };
-    const g = 0.42 * (1 - (e.night || 0) * 0.75); ['top', 'mid', 'low', 'horizon', 'skyCol', 'fogCol'].forEach((k) => gr(k, g)); e.sunCol = e.sunCol.map((v) => v * (1 - c * 0.62));
+    const g = 0.42 * (1 - (e.night || 0) * 0.42); ['top', 'mid', 'low', 'horizon', 'skyCol', 'fogCol'].forEach((k) => gr(k, g)); e.sunCol = e.sunCol.map((v) => v * (1 - c * 0.62));
     e.fogD = e.fogD * (1 + fg * 4 + rn * 1.2); e.bloom = e.bloom * (1 - c * 0.3); e.wet = Math.max(rn, e.wet0 || 0);
     if (snowAmt > 0.01) { const wht = (k, g) => { e[k] = e[k].map((v) => v + (g - v) * snowAmt * 0.45); };
       ['top', 'mid', 'low', 'horizon', 'skyCol', 'fogCol', 'gndCol'].forEach((k) => wht(k, 0.78 * (1 - (e.night || 0) * 0.7))); e.skyAmt = 1 - snowAmt * 0.8; }
@@ -805,6 +810,7 @@
   }
   // ---------- buildings: doors, interiors, roofs ----------
   P.inside = null; P.roof = null;
+  if (window.KMTICK) await KMTICK(84, 'Letting the animals out');
   // ---------- farm animals ----------
   const AM = W.animalMeshes(R), animals = [];
   const AK = (window.KM_ASSETS || {}).animals, ANM = {}; if (AK && window.NCSkin) Object.keys(AK).forEach((k) => { try { ANM[k] = NCSkin.load(R, AK[k]); } catch (e) { console.error('animal ' + k, e); } });
@@ -1157,7 +1163,9 @@
     c.fillStyle = '#fff'; c.font = 'bold 22px Inter, sans-serif'; c.fillText('NEON CITY', 20, 40); c.font = 'bold 14px Inter, sans-serif'; c.fillText('● YOU   ● PARTNER   ● MISSION', 20, 64);
   }
   if (firstRun) setTimeout(() => openWard(true, 'CHOOSE YOUR HERO'), 300);
+  if (window.KMTICK) await KMTICK(94, 'Starting the engine');
   window.addEventListener('resize', () => R.resize());
   requestAnimationFrame(frame);
   window.NCgame = { Q, fxCount: () => fx.length, air, chasers, HK, hold, openBig: (o) => openBig(o),  act: () => action(), vfire: () => vehFire(), throwNade: () => throwNade(), nades: () => nades, copList: () => cops, openGuns: (o) => openGuns(o !== false), GS: () => GS, plane: () => plane, animals: () => animals, P, vehicles, cam, setMission, people, addWanted, setCam: (y, p) => { camYaw = y; camPitch = p; }, fire, weapon, personPos, setHour: (h) => { hour = h; R.setTime(h); }, action, setCamMode: (m) => { camMode = m; }, Q, switchHero, openWard, R, W, heroM, heroFace, looks, drawChar: W.drawChar, cops, get copsArr() { return cops; }, spawnCop, crime, damageVeh, enterBldg, toRoof, exitBldg, suite: (on) => { P.suite = on; }, aerial: (o) => { ovr = o; }, setWeather: (n) => { wxName = n; wxNext = (hour + 3) % 24; for (let i = 0; i < 4; i++) wx[i] = WX[n][i]; applyEnv(); }, openBig, setWaypoint: (w) => { waypoint = w; }, hitPerson: (p) => { const q = personPos(p), d = K.norm([q[0] - P.x, 0, q[1] - P.z]); for (let k = 0; k < 16; k++) blood.push({ x: q[0], y: 1.3, z: q[1], vx: d[0] * 2.2 + (Math.random() - 0.5) * 2.4, vy: 0.8 + Math.random() * 2, vz: d[2] * 2.2 + (Math.random() - 0.5) * 2.4, t: 8, s: 0.6 + Math.random() * 0.9 }); p.hitDir = Math.atan2(d[0], d[2]); knockDown(p); }, openPhone, post, setSlow: (v) => { slow = v; } };
+  if (window.KMDONE) setTimeout(KMDONE, 260);
 })();

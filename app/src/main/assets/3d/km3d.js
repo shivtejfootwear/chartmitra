@@ -310,7 +310,7 @@
   const PRESETS = {
     day: { sunCol: '#FFF1D8', skyCol: '#8FB8F0', gndCol: '#7A6A60', fogCol: '#CFE0F2', horizon: '#F4E8DA', top: '#2F6FD0', mid: '#6FA8EC', low: '#C8E2FF', fogD: 0.0027, bloom: 0.45 },
     dusk: { sunCol: '#FFB27A', skyCol: '#7A5BC9', gndCol: '#5A2A40', fogCol: '#C2608E', horizon: '#FF9A7A', top: '#1C0B45', mid: '#7A2A8C', low: '#E8607E', fogD: 0.0055, bloom: 0.75 },
-    night: { sunCol: '#5A6AB8', skyCol: '#2A2A6A', gndCol: '#1A1028', fogCol: '#2A1840', horizon: '#3A2A6A', top: '#05051A', mid: '#120E3A', low: '#2A1A5A', fogD: 0.007, bloom: 1.2 }
+    night: { sunCol: '#7C8AD8', skyCol: '#41418C', gndCol: '#2A1E42', fogCol: '#3A245A', horizon: '#53417F', top: '#0A0A28', mid: '#1A1550', low: '#3A2878', fogD: 0.0048, bloom: 1.2 }
   };
   const mixHex = (a, b, t) => { const A = hex(a), B = hex(b); return [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + (B[2] - A[2]) * t]; };
   // ---------- real photo skies + PBR ground/facade material array ----------

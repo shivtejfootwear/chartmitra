@@ -220,7 +220,9 @@
     plane(-1040, 100, 0); plane(-1040, 380, 0);
   }
   W.H = { palm, bush, lamp, pine, bench, gable };
-  W.build = function (R) {
+  W.build = async function (R) {
+    if (window.KMTICK) await KMTICK(12, 'Laying out the roads');
+
     seed = 11; W.colliders = []; W.blocks = []; W.bldgs = []; W.signals = [];
     const g = new K.Mesh(); g.noShadow = true;
     g.plane(116, -480, 152, 600, -0.02, '#F2CFA2', MT.SAND);
@@ -268,15 +270,21 @@
         else hotel(m, cx, cz, w, d, (tall ? 18 : 10) + rnd() * (tall ? 30 : 16));
       }
     };
+    if (window.KMTICK) await KMTICK(20, 'Building the city blocks');
     for (let i = 0; i < W.XR.length - 1; i++) for (let j = 0; j < W.ZR.length - 1; j++) if (W.XR[i] !== -420) fillBlock(W.XR[i] + 9, W.ZR[j] + 9, W.XR[i + 1] - 9, W.ZR[j + 1] - 9, Math.abs(W.XR[i] + 30) < 70 && Math.abs(W.ZR[j] + 30) < 100);
     for (let j = 0; j < W.ZR.length - 1; j++) fillBlock(69, W.ZR[j] + 9, W.OCEAN_X - 9, W.ZR[j + 1] - 9, false);
     for (let i = 0; i < W.IZR.length - 1; i++) { fillBlock(265, W.IZR[i] + 9, W.IXR[0] - 9, W.IZR[i + 1] - 9, true); fillBlock(W.IXR[0] + 9, W.IZR[i] + 9, W.IXR[1] - 9, W.IZR[i + 1] - 9, false); }
+    if (window.KMTICK) await KMTICK(42, 'Planting the beach');
     for (let z = W.ZR[0]; z < W.ZR[W.ZR.length - 1]; z += 10) { const m = chunkOf(130, z); palm(m, (z > -40 && z < 140 ? 138 + rnd() * 7 : 123 + rnd() * 22), z + rnd() * 4, 6.5 + rnd() * 3, 0.15 + rnd() * 0.25, Math.PI + rnd() * 0.6 - 0.3); if (rnd() < 0.4) { const ux = 130 + rnd() * 15, uz = z + 5; m.cyl(ux, 0, uz, 0.04, 0.04, 2.2, 4, '#EEE'); m.cyl(ux, 2.0, uz, 1.4, 0.05, 0.5, 10, pick(['#FF5C8A', '#4FC3F7', '#FFD24A'])); m.box(ux + 1, 0.05, uz, 0.8, 0.06, 1.9, pick(['#FFFFFF', '#FF8FB0', '#7FE3D8'])); } }
     const pier = chunkOf(170, -80); pier.box(175, -0.5, -80, 50, 0.6, 6, '#C9A57A'); for (let x = 152; x < 200; x += 6) { pier.cyl(x, -3, -77, 0.25, 0.25, 3, 8, '#7A5C40'); pier.cyl(x, -3, -83, 0.25, 0.25, 3, 8, '#7A5C40'); }
+    if (window.KMTICK) await KMTICK(48, 'Growing the hills and trees');
     if (W.buildNature) W.buildNature(R, chunkOf);
+    if (window.KMTICK) await KMTICK(62, 'Opening the districts');
     W._deco = { lamp, trafficLight, bench, bush, palm };
     if (W.buildDistricts) W.buildDistricts(R, chunkOf);
-    Object.keys(chunks).forEach((k) => R.add(chunks[k], chunks[k].box0));
+    if (window.KMTICK) await KMTICK(66, 'Sending the world to the GPU');
+    { const ks = Object.keys(chunks); for (let i = 0; i < ks.length; i++) { R.add(chunks[ks[i]], chunks[ks[i]].box0);
+        if (window.KMTICK && i % 6 === 5) await KMTICK(66 + 8 * (i + 1) / ks.length, 'Sending the world to the GPU'); } }
     W.index();
   };
 

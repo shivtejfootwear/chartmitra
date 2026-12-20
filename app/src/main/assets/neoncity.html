@@ -132,8 +132,33 @@ body.driving #heroSw,body.driving #bPhone{display:none!important}
 #setP{position:fixed;inset:0;background:rgba(8,4,20,.72);z-index:40;display:grid;place-items:center}#setP .sbox{width:min(560px,92vw);max-height:90vh;overflow:auto;background:rgba(30,20,60,.95);border-radius:20px;padding:16px 20px;color:#fff;font:800 12px Inter,sans-serif;border:1px solid rgba(255,255,255,.18)}
 #setP .st{display:block;font-size:18px;margin-bottom:8px;letter-spacing:1px}.srow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08)}.seg{display:flex;gap:4px}.seg i{font-style:normal;padding:7px 10px;border-radius:10px;background:rgba(255,255,255,.08);cursor:pointer}.seg i.on{background:linear-gradient(135deg,#FF4FA0,#7A3AFF)}#setP input{width:180px;accent-color:#FF4FA0}.sbtn{margin-top:12px;width:100%;padding:12px;border:0;border-radius:14px;background:linear-gradient(135deg,#22E6FF,#7A3AFF);color:#fff;font:900 14px Inter,sans-serif}
 [hidden]{display:none!important}
+
+#kmload{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:radial-gradient(120% 90% at 50% 0%,#2A1056,#0B0618 70%);font-family:"Inter Display","Inter",system-ui,sans-serif;color:#fff;transition:opacity .45s}
+#kmload.gone{opacity:0;pointer-events:none}
+#kmload .in{width:min(78vw,420px);text-align:center}
+#kmload h1{margin:0;font-size:clamp(26px,7vw,44px);font-weight:900;letter-spacing:2px;background:linear-gradient(90deg,#FF4FD8,#16E0FF);-webkit-background-clip:text;background-clip:text;color:transparent}
+#kmload h2{margin:4px 0 26px;font-size:clamp(11px,2.8vw,14px);font-weight:700;letter-spacing:5px;color:#A99CC9}
+#kmload .bar{height:10px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;box-shadow:inset 0 1px 3px rgba(0,0,0,.5)}
+#kmload .bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#FF4FD8,#9B5CFF,#16E0FF);box-shadow:0 0 14px rgba(255,79,216,.7);transition:width .25s}
+#kmload .st{margin-top:12px;font-size:13px;font-weight:600;color:#D8CFF2;min-height:18px}
+#kmload .pc{margin-top:2px;font-size:12px;font-weight:800;color:#16E0FF}
 </style></head>
 <body>
+<div id="kmload"><div class="in">
+<h1>KHEL MELA</h1><h2>NEON CITY</h2>
+<div class="bar"><i id="kmbar"></i></div>
+<div class="st" id="kmst">Starting&hellip;</div><div class="pc" id="kmpc">0%</div>
+</div></div>
+<script>
+(function(){ var bar=null,st=null,pc=null,cur=0;
+  function el(){ if(!bar){ bar=document.getElementById('kmbar'); st=document.getElementById('kmst'); pc=document.getElementById('kmpc'); } }
+  window.KMLOAD=function(p,t){ el(); if(!bar) return; cur=Math.max(cur,Math.min(100,Math.round(p)));
+    bar.style.width=cur+'%'; pc.textContent=cur+'%'; if(t) st.textContent=t; };
+  window.KMTICK=function(p,t){ KMLOAD(p,t); return new Promise(function(r){ requestAnimationFrame(function(){ setTimeout(r,0); }); }); };
+  window.KMDONE=function(){ var d=document.getElementById('kmload'); if(!d) return; KMLOAD(100,'Ready'); 
+    setTimeout(function(){ d.classList.add('gone'); setTimeout(function(){ d.remove(); },500); },120); };
+})();
+</script>
 <canvas id="c"></canvas>
 <div id="stage"></div>
 <canvas id="ov"></canvas>
