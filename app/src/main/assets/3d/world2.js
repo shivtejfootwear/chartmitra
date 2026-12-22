@@ -68,6 +68,7 @@
   // ---------- terrain raster ----------
   const X0 = -1900, Z0 = -900, CS = 10, NX = 211, NZ = 181, N = NX * NZ;
   const H = new Float32Array(N), LD = new Uint8Array(N), DS = new Int16Array(N), RD = new Float32Array(N).fill(999), RH = new Float32Array(N);
+  const RW = new Float32Array(N), RS = new Float32Array(N);
   W.TR = { X0, Z0, CS, NX, NZ, H, LD };
   const sampleArr = (A, x, z, out) => { const fx = (x - X0) / CS, fz = (z - Z0) / CS; if (fx < 0 || fz < 0 || fx >= NX - 1 || fz >= NZ - 1) return out; const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, k = i * NZ + j;
     return (A[k] * (1 - u) + A[k + NZ] * u) * (1 - v) + (A[k + 1] * (1 - u) + A[k + NZ + 1] * u) * v; };
@@ -92,9 +93,38 @@
       for (let pass = 0; pass < 3; pass++) hs = hs.map((_, i) => { let s = 0, c = 0; for (let k = -12; k <= 12; k++) { let ii = i + k; if (r.loop) ii = (ii + hs.length) % hs.length; else if (ii < 0 || ii >= hs.length) continue; s += hs[ii]; c++; } return s / c; });
       return { loop: !!r.loop, step: 4, pts: line.map((p, i) => [p[0], inCity(p[0], p[1]) ? 0 : Math.max(0.05, hs[i]), p[1]]) };
     });
-    W.routes.forEach((r) => r.pts.forEach((p) => { const i0 = Math.floor((p[0] - 26 - X0) / CS), i1 = Math.ceil((p[0] + 26 - X0) / CS), j0 = Math.floor((p[2] - 26 - Z0) / CS), j1 = Math.ceil((p[2] + 26 - Z0) / CS);
-      for (let i = Math.max(0, i0); i <= Math.min(NX - 1, i1); i++) for (let j = Math.max(0, j0); j <= Math.min(NZ - 1, j1); j++) { const k = i * NZ + j, d = Math.hypot(X0 + i * CS - p[0], Z0 + j * CS - p[2]); if (d < RD[k]) { RD[k] = d; RH[k] = p[1]; } } }));
-    for (let k = 0; k < N; k++) if (LD[k] && RD[k] < 26) H[k] = lerp(H[k], RH[k], 1 - sstep(9, 26, RD[k]));
+    // cap how steeply a road may climb (about 1 in 7) - an over-steep road cut through hillsides on bends
+    W.routes.forEach((r) => { const n = r.pts.length, step = 4, mx = step * 0.145;
+      for (let pass = 0; pass < 24; pass++) { let moved = 0;
+        for (let i = 0; i < (r.loop ? n : n - 1); i++) { const j = (i + 1) % n, a2 = r.pts[i], b2 = r.pts[j], dh = b2[1] - a2[1];
+          if (Math.abs(dh) > mx) { const fix = (Math.abs(dh) - mx) / 2 * Math.sign(dh); a2[1] += fix; b2[1] -= fix; moved++; } }
+        if (!moved) break; }
+      for (let pass = 0; pass < 2; pass++) { const h = r.pts.map((q) => q[1]);
+        r.pts.forEach((q, i) => { let s4 = 0, c = 0; for (let k = -5; k <= 5; k++) { let ii = i + k; if (r.loop) ii = (ii + n) % n; else if (ii < 0 || ii >= n) continue; s4 += h[ii]; c++; } q[1] = s4 / c; }); }
+      r.pts.forEach((q) => { if (!inCity(q[0], q[2])) q[1] = Math.max(0.05, q[1]); }); });
+    // where two roads meet their smoothed heights disagreed by several metres, which left a wall of
+    // terrain across the join - blend each point towards nearby points on the other routes, then re-smooth
+    for (let pass = 0; pass < 2; pass++) {
+      const want = W.routes.map((r) => r.pts.map(() => null));
+      W.routes.forEach((r, ri) => r.pts.forEach((p, pi) => { let s2 = 0, c = 0;
+        W.routes.forEach((o, oi) => { if (oi === ri) return; o.pts.forEach((q) => { if (Math.abs(q[0] - p[0]) > 16 || Math.abs(q[2] - p[2]) > 16) return;
+          if (Math.hypot(q[0] - p[0], q[2] - p[2]) < 16) { s2 += q[1]; c++; } }); });
+        if (c) want[ri][pi] = s2 / c; }));
+      W.routes.forEach((r, ri) => r.pts.forEach((p, pi) => { if (want[ri][pi] != null) p[1] = p[1] + (want[ri][pi] - p[1]) * 0.5; }));
+      W.routes.forEach((r) => { const h = r.pts.map((p) => p[1]), n = h.length;
+        r.pts.forEach((p, i) => { let s3 = 0, c = 0; for (let k = -8; k <= 8; k++) { let ii = i + k; if (r.loop) ii = (ii + n) % n; else if (ii < 0 || ii >= n) continue; s3 += h[ii]; c++; } p[1] = s3 / c; }); });
+    }
+    W.routes.forEach((r) => r.pts.forEach((p) => { const i0 = Math.floor((p[0] - 72 - X0) / CS), i1 = Math.ceil((p[0] + 72 - X0) / CS), j0 = Math.floor((p[2] - 72 - Z0) / CS), j1 = Math.ceil((p[2] + 72 - Z0) / CS);
+      for (let i = Math.max(0, i0); i <= Math.min(NX - 1, i1); i++) for (let j = Math.max(0, j0); j <= Math.min(NZ - 1, j1); j++) { const k = i * NZ + j, d = Math.hypot(X0 + i * CS - p[0], Z0 + j * CS - p[2]); if (d < RD[k]) RD[k] = d; if (d < 34) { const w = 1 / (d * d + 9); RW[k] += w; RS[k] += w * p[1]; } } }));
+    for (let k = 0; k < N; k++) if (RW[k] > 0) RH[k] = RS[k] / RW[k];
+    // the roads themselves now sit on exactly the height the terrain is cut to, so a junction cannot step
+    W.routes.forEach((r) => r.pts.forEach((p) => { if (!inCity(p[0], p[2])) p[1] = sampleArr(RH, p[0], p[2], p[1]); }));
+    for (let k = 0; k < N; k++) {
+      if (!LD[k] || RD[k] >= 72) continue;
+      const d = RD[k], bank = Math.max(0, d - 18) * 0.45;           // flat roadbed out to 18 m, then a 1:2.2 cut and fill
+      const h = Math.min(Math.max(H[k], RH[k] - bank), RH[k] + bank);
+      H[k] = lerp(H[k], h, 1 - sstep(60, 72, d));
+    }
     W.routePts = []; W.routes.forEach((r, ri) => r.pts.forEach((p, s) => { if (s % 4 === 0) W.routePts.push([ri, p[0], p[2], s]); }));
     // the ring road's river bridge
     let best = 1e9; W.routes[0].pts.forEach((p) => { if (Math.abs(p[0] + 390) < best && p[2] > 560) { best = Math.abs(p[0] + 390); W.RING_BRIDGE = p[2]; } });

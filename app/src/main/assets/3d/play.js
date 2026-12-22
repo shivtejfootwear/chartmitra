@@ -26,6 +26,7 @@
   // textured guns in the hero's hand (RetroFleshed Arsenal 128, 2048 px maps baked down) + what the player owns
   const NG = window.NCGuns && NCGuns.list.length ? NCGuns : null; if (NG) { try { NG.init(R); } catch (e) { console.error('guns3d', e); } }
   const GS = save.neon.gun = save.neon.gun || {}; GS.own = GS.own || []; GS.sel = GS.sel || {};
+  if (GS.knife == null) GS.knife = true; if (GS.nades == null) GS.nades = 3;   // start armed: melee knife + 3 grenades
   if (NG) Object.keys(NG.DEF).forEach((c) => { if (GS.own.indexOf(NG.DEF[c]) < 0) GS.own.push(NG.DEF[c]); if (!GS.sel[c]) GS.sel[c] = NG.DEF[c]; });
   const ownsCls = (c) => !NG ? ['pistol', 'rifle', 'sniper'].indexOf(c) >= 0 : !!(GS.sel[c] && GS.own.indexOf(GS.sel[c]) >= 0 && NG.byId[GS.sel[c]]);
   const selGun = (c) => NG && GS.sel[c] && NG.byId[GS.sel[c]] ? NG.byId[GS.sel[c]] : null;
@@ -205,6 +206,7 @@
   const homeBlock = W.blocks.find((b) => b[0] > 60 && b[1] < 20 && b[3] > 10);
   for (let k = 0; k < 66; k++) { const p = { look: looks[k % looks.length], dir: Math.random() < 0.5 ? 1 : -1, sp: 1.1 + Math.random() * 0.5, walk: Math.random() * 6 }; placePerson(p, k < 8 ? homeBlock : null); people.push(p); }
   function personPos(p) {
+    if (p.fight > 0) return [p.fx, p.fz, p.fyaw || 0];
     const b = p.b, x0 = b[0] - 1.6, z0 = b[1] - 1.6, x1 = b[2] + 1.6, z1 = b[3] + 1.6, w = x1 - x0, d = z1 - z0; let s = ((p.s % p.perim) + p.perim) % p.perim;
     if (s < w) return [x0 + s, z0, Math.PI / 2]; s -= w; if (s < d) return [x1, z0 + s, 0]; s -= d; if (s < w) return [x1 - s, z1, -Math.PI / 2]; s -= w; return [x0, z1 - s, Math.PI];
   }
@@ -272,7 +274,8 @@
   function action() {
     let sp0 = !P.veh && spot(); if (sp0 === 'ENTER' && nearVehicle()) sp0 = null; if (sp0) { if (sp0 === 'ENTER') enterBldg(nearDoor()); else if (sp0 === 'RACE') startRace(); else if (W.VSPOT[P.inside && P.inside.type] && sp0 === W.VSPOT[P.inside.type][2]) venueAct(sp0); else if (sp0 === 'ROOF') toRoof(); else if (sp0 === 'ROOM' || sp0 === 'LOBBY') { P.suite = sp0 === 'ROOM'; const r = roomOf(P.inside); P.x = r.ox; P.z = r.oz + W.ROOM.d / 2 - 1.6; Q.x = P.x + 1.2; Q.z = P.z; toast(P.suite ? 'SUITE 21 - your room' : 'HOTEL LOBBY'); } else exitBldg(); return; }
     if (P.veh && P.veh.air && P.veh.y - airFloor(P.veh) > 1.2) { bailOut(P.veh); return; }
-    if (P.veh) { const v = P.veh, f = fwd(v.yaw), side = [-f[1], f[0]], so = v.reach ? v.reach - 1.5 : 2.2; let ox = v.x + side[0] * so, oz = v.z + side[1] * so; if (W.blocked(ox, oz, 0.4)) { ox = v.x - side[0] * 2.2; oz = v.z - side[1] * 2.2; } P.x = ox; P.z = oz; P.veh = null; v.speed = 0; SND.door && SND.door(false, true); if (Q.pass === v) { Q.pass = null; Q.x = v.x * 2 - ox; Q.z = v.z * 2 - oz; if (W.blocked(Q.x, Q.z, 0.4) || !W.isLand(Q.x, Q.z)) { Q.x = ox + 0.8; Q.z = oz + 0.8; } } P.mode = W.isLand(P.x, P.z) ? 'foot' : 'swim'; return; }
+    if (P.veh) { const v = P.veh, f = fwd(v.yaw), side = [-f[1], f[0]], so = v.reach ? v.reach - 1.5 : 2.2; let ox = v.x + side[0] * so, oz = v.z + side[1] * so; if (W.blocked(ox, oz, 0.4)) { ox = v.x - side[0] * 2.2; oz = v.z - side[1] * 2.2; } P.x = ox; P.z = oz; P.veh = null; v.speed = 0; SND.door && SND.door(false, true); if (Q.pass === v) { Q.pass = null; Q.x = v.x * 2 - ox; Q.z = v.z * 2 - oz; if (W.blocked(Q.x, Q.z, 0.4) || !W.isLand(Q.x, Q.z)) { Q.x = ox + 0.8; Q.z = oz + 0.8; } } P.mode = W.isLand(P.x, P.z) ? 'foot' : 'swim';
+      P.y = P.roof ? roofY(P.roof, P.x, P.z) : W.groundY(P.x, P.z); P.vy = 0; P.inside = null; P.chute = 0; return; }
     const v = nearVehicle(); if (!v) { const a = nearAICar(); if (a) jack(a); return; } P.veh = v; P.mode = v.type; v.speed = 0; v.lean = 0; P.aiming = false; myVeh = v; if (v.air) toast(v.air === 'jet' ? 'GAS = throttle · UP / DOWN = climb' : 'UP / DOWN = height · GAS = forward'); if (v.type === 'car' && SND.door) SND.door(true, true);
     if (mission.kind === 'getin' && v === pinkCar) done(100);
   }
@@ -307,7 +310,7 @@
     if (victim) { const bx = o[0] + d[0] * len, by = o[1] + d[1] * len, bz = o[2] + d[2] * len;
       for (let k = 0; k < 16; k++) blood.push({ x: bx, y: by, z: bz, vx: d[0] * 2.2 + (Math.random() - 0.5) * 2.4, vy: 0.8 + Math.random() * 2, vz: d[2] * 2.2 + (Math.random() - 0.5) * 2.4, t: 6 + Math.random() * 3, s: 0.6 + Math.random() * 0.9 });
       SND.flesh(victim.look.female, len); victim.hitDir = Math.atan2(d[0], d[2]); victim.hp -= gDmg(wp) * (head ? 5 : 1); victim.barT = 3; hitT = 0.25;
-      if (victim.hp <= 0) { knockDown(victim); if (head) toast('HEADSHOT'); } else { victim.panic = 8; victim.stag = 0.3; const q = personPos(victim); crime(1, q[0], q[1]); } }
+      if (victim.hp <= 0) { knockDown(victim); if (head) toast('HEADSHOT'); } else { victim.stag = 0.3; const q = personPos(victim); crime(1, q[0], q[1]); angry(victim); } }
     if (hitCop) { const c = hitCop, bx = o[0] + d[0] * len, by = o[1] + d[1] * len, bz = o[2] + d[2] * len; for (let k = 0; k < 14; k++) blood.push({ x: bx, y: by, z: bz, vx: d[0] * 2.2 + (Math.random() - 0.5) * 2.4, vy: 0.8 + Math.random() * 2, vz: d[2] * 2.2 + (Math.random() - 0.5) * 2.4, t: 6, s: 0.6 + Math.random() * 0.9 });
       c.hp -= gDmg(wp) * (head ? 5 : 1); c.barT = 4; hitT = 0.25; if (c.hp <= 0) { killCop(c, Math.atan2(d[0], d[2])); if (head) toast('HEADSHOT'); } else addWanted(P.wanted < 2 ? 1 : 0); }
     let hitAir = null; air.forEach((a) => { if (a.down) return; const t = along(a.x, a.y + 2, a.z); if (t < 0 || t > len) return; if (Math.hypot(o[0] + d[0] * t - a.x, o[1] + d[1] * t - a.y - 2, o[2] + d[2] * t - a.z) < 3.4) { hitAir = a; len = t; hitVeh = null; hitCop = null; victim = null; } });
@@ -319,6 +322,25 @@
     const f = fwd(P.yaw), mx = P.x + f[0] * 0.75 - Math.cos(P.yaw) * 0.3, mz = P.z + f[1] * 0.75 + Math.sin(P.yaw) * 0.3, my = P.y + 1.45;
     const hx = o[0] + d[0] * len, hy = o[1] + d[1] * len, hz = o[2] + d[2] * len, tl = Math.hypot(hx - mx, hy - my, hz - mz) || 1;
     tracers.push({ x: mx, y: my, z: mz, yaw: Math.atan2(hx - mx, hz - mz), pitch: Math.asin(clamp((hy - my) / tl, -1, 1)), len: tl, t: 0.07 });
+  }
+  // hit someone and they may come back at you instead of only running - about one in three fights
+  function angry(p) {
+    if (p.dead > 0) return;
+    if (p.fight > 0) { p.fight = 14; return; }
+    if (Math.random() > (p.brave == null ? (p.brave = Math.random()) : p.brave) * 0.75) { p.panic = 8; return; }
+    const q = personPos(p); p.fx = q[0]; p.fz = q[1]; p.fyaw = q[2]; p.fight = 14; p.swing = 0; p.panic = 0;
+  }
+  function fightStep(p, dt) {
+    p.fight -= dt;
+    const dx = P.x - p.fx, dz = P.z - p.fz, d = Math.hypot(dx, dz) || 1;
+    p.fyaw = angLerp(p.fyaw || 0, Math.atan2(dx, dz), Math.min(1, dt * 7));
+    if (p.fight <= 0 || d > 26 || P.veh || P.inside) { p.fight = 0; p.panic = 4; return; }
+    if (d > 1.5) { const sp = 4.6, nx = p.fx + dx / d * sp * dt, nz = p.fz + dz / d * sp * dt;
+      if (!W.blocked(nx, p.fz, 0.4)) p.fx = nx; if (!W.blocked(p.fx, nz, 0.4)) p.fz = nz; p.walk += dt * 9; }
+    else { p.walk += dt * 4; p.swing = (p.swing || 0) - dt;
+      if (p.swing <= 0) { p.swing = 0.85;
+        if (!GOD() && P.mode === 'foot') { P.hp -= 6; P.hurtT = 0.3; vib(30); SND.punch && SND.punch(); shake = Math.max(shake, 0.18);
+          const a = Math.atan2(dx, dz); P.x -= Math.sin(a) * 0.35; P.z -= Math.cos(a) * 0.35; if (P.hp <= 0) died(); } } }
   }
   function knockDown(p) { const q = personPos(p); if (Math.random() < 0.7) cash.push({ x: q[0] + 0.6, z: q[1] + 0.3, amt: 10 + Math.floor(Math.random() * 40), t: 40 }); p.dead = 25; p.fallT = 0; p.hp = 0; crime(1, q[0], q[1]); vib(30); SND.hit(); }
   function addWanted(n) { P.wanted = Math.min(6, P.wanted + n); if (n > 0 && Math.random() < 0.5) post(['@vcpd_watch', '@citycam', '@nosy_neighbor'][Math.floor(Math.random() * 3)], ['Police chasing someone near ' + (P.x > 100 ? 'Seaside Boulevard' : 'downtown') + '! 🚨', 'Shots fired?! Everybody stay inside 😱', 'Cops everywhere right now 👀'][Math.floor(Math.random() * 3)]); seen = true; unseenT = 0; lastSeen = [P.x, P.z]; const want = [0, 1, 2, 3, 4, 4, 5][P.wanted]; for (let k = chasers.length; k < want; k++) spawnPolice(); }
@@ -526,6 +548,39 @@
   function otherVehHit(me, x, z) { const f = fwd(me.yaw), h = me.kit ? me.kit.hl - me.kit.hw : 0.9, pts = [-h, 0, h];
     return vehicles.find((v) => { if (v === me || (v.type === 'boat') !== (me.type === 'boat') || (v.air && v.y - W.terrainY(v.x, v.z) > 2.5)) return false; if (Math.hypot(v.x - x, v.z - z) > 22) return false; const lim = vRad(v) + vRad(me) * 0.95;
       return pts.some((o) => { const dn = segD(v, x + f[0] * o, z + f[1] * o); return dn < lim && dn < segD(v, me.x + f[0] * o, me.z + f[1] * o) - 0.001; }); }) || null; }
+  // a real hit: the car you ram gets thrown, spun, wrecked and noisy, and you keep most of your speed
+  function ram(me, o) {
+    const sp = Math.abs(me.speed); if (sp < 9 || o.dead || o.type === 'boat' || (o.air && o.y - W.terrainY(o.x, o.z) > 2.5)) return false;
+    const mine = me.heavy ? 3.2 : me.kit ? Math.max(1, me.kit.hl / 2.2) : 1, his = o.heavy ? 3.2 : o.kit ? Math.max(1, o.kit.hl / 2.2) : 1;
+    const f = fwd(me.yaw), sg = Math.sign(me.speed || 1), dx = o.x - me.x, dz = o.z - me.z, dl = Math.hypot(dx, dz) || 1;
+    const kick = Math.min(34, sp * 0.95 * mine / his);                       // metres per second handed to the other car
+    o.kx = (o.kx || 0) + (f[0] * sg * 0.72 + dx / dl * 0.5) * kick;
+    o.kz = (o.kz || 0) + (f[1] * sg * 0.72 + dz / dl * 0.5) * kick;
+    o.kspin = (o.kspin || 0) + (dx * f[1] - dz * f[0] > 0 ? 1 : -1) * Math.min(5.5, kick * 0.2);
+    if (!o.heavy && kick > 20 && o.jy == null) { o.jy = (o.y != null ? o.y : W.groundY(o.x, o.z)) + 0.1; o.kvy = Math.min(7, kick * 0.22); }
+    o.ai = false; o.route = null; o.cruise = 0; o.speed = 0; o.rammed = 2.2;
+    damageVeh(o, 14 + sp * 1.5, true); damageVeh(me, sp * 0.3);
+    me.speed *= me.heavy ? 0.92 : 0.62; shake = Math.max(shake, Math.min(0.8, kick / 34)); vib(70);
+    SND.crash(Math.min(1, sp / 26));
+    const mx = (me.x + o.x) / 2, mz = (me.z + o.z) / 2, my = W.groundY(mx, mz) + 0.9;
+    spawnFx('spark', mx, my, mz, Math.min(10, 4 + (kick | 0) / 4), 6, 0.4, 0.9);
+    if (kick > 16) spawnFx('smoke', o.x, my, o.z, 4, 2.4, 1.1, 1.4);
+    return true;
+  }
+  // knock velocity handed out by ram(): slides the car away, spins it, drops it back on its wheels
+  function knockStep(v, dt) {
+    if (!v.kx && !v.kz && !v.kspin) return false;
+    const nx = v.x + v.kx * dt, nz = v.z + v.kz * dt;
+    if (W.isLand(nx, nz) && !W.blocked(nx, nz, vRad(v) * 0.85)) { v.x = nx; v.z = nz; }
+    else { if (Math.hypot(v.kx, v.kz) > 11) { damageVeh(v, Math.hypot(v.kx, v.kz) * 1.3); SND.crash(0.6); spawnFx('spark', v.x, W.groundY(v.x, v.z) + 0.9, v.z, 5, 5, 0.35, 0.8); } v.kx *= -0.3; v.kz *= -0.3; }
+    v.yaw += v.kspin * dt;
+    if (v.kvy != null) { v.jy += v.kvy * dt; v.kvy -= 21 * dt; const g = W.groundY(v.x, v.z);
+      if (v.jy <= g) { v.jy = null; v.kvy = null; v.susp = -0.22; if (Math.hypot(v.kx, v.kz) > 8) { SND.crash(0.45); damageVeh(v, 10); } } }
+    const d = Math.max(0, 1 - dt * 2.6); v.kx *= d; v.kz *= d; v.kspin *= Math.max(0, 1 - dt * 3.4);
+    if (Math.abs(v.kx) < 0.15 && Math.abs(v.kz) < 0.15 && Math.abs(v.kspin) < 0.1) { v.kx = v.kz = v.kspin = 0; }
+    if (v.rammed > 0) { v.rammed -= dt; if (v.rammed <= 0 && !v.dead) { v.ai = true; v.rammed = 0; } }
+    return true;
+  }
   // the player's car shoves a parked or slow car out of the way instead of sticking to it (tanks and APCs don't move)
   function shove(me, o, dt) { if (o.heavy || o.dead || o === P.veh || o.type === 'boat' || o.parked) return false; const f = fwd(me.yaw), sg = Math.sign(me.speed || 1), dx = o.x - me.x, dz = o.z - me.z, dl = Math.hypot(dx, dz) || 1;
     const k = Math.max(0.06, Math.abs(me.speed) * dt * 0.9), nx = o.x + (f[0] * sg * 0.7 + dx / dl * 0.3) * k, nz = o.z + (f[1] * sg * 0.7 + dz / dl * 0.3) * k;
@@ -584,7 +639,7 @@
       v.gas = gas;
       const f = fwd(v.yaw), nx = v.x + f[0] * v.speed * dt, nz = v.z + f[1] * v.speed * dt, ok = boat ? !W.isLand(nx, nz) : W.isLand(nx, nz);
       if (v.jy != null && v.jy - W.terrainY(nx, nz) > 2) { v.x = nx; v.z = nz; } else {
-      const rr = boat ? 1.6 : bike ? 0.6 : v.kit ? v.kit.hw : 1.2, hh = v.kit ? v.kit.hl - v.kit.hw : 0, wallHit = [-hh, 0, hh].some((o) => W.blocked(nx + f[0] * o, nz + f[1] * o, rr) && !W.blocked(v.x + f[0] * o, v.z + f[1] * o, rr)); const ov = !ok || wallHit ? null : otherVehHit(v, nx, nz); if (ov && v === P.veh && Math.abs(v.speed) < 9 && shove(v, ov, dt)) { v.x = nx; v.z = nz; v.speed *= 1 - Math.min(0.5, dt * 2.2); } else if (!ok || wallHit || ov) { if (Math.abs(v.speed) > 4) { vib(40); SND.crash(Math.min(1, Math.abs(v.speed) / 30)); if (Math.abs(v.speed) > 7) damageVeh(v, Math.abs(v.speed) * 1.1); } v.speed *= -0.25; } else { v.x = nx; v.z = nz; } }
+      const rr = boat ? 1.6 : bike ? 0.6 : v.kit ? v.kit.hw : 1.2, hh = v.kit ? v.kit.hl - v.kit.hw : 0, wallHit = [-hh, 0, hh].some((o) => W.blocked(nx + f[0] * o, nz + f[1] * o, rr) && !W.blocked(v.x + f[0] * o, v.z + f[1] * o, rr)); const ov = !ok || wallHit ? null : otherVehHit(v, nx, nz); if (ov && v === P.veh && Math.abs(v.speed) < 9 && shove(v, ov, dt)) { v.x = nx; v.z = nz; v.speed *= 1 - Math.min(0.5, dt * 2.2); } else if (ov && !wallHit && ok && ram(v, ov)) { v.x = nx; v.z = nz; } else if (!ok || wallHit || ov) { if (Math.abs(v.speed) > 4) { vib(40); SND.crash(Math.min(1, Math.abs(v.speed) / 30)); if (Math.abs(v.speed) > 7) damageVeh(v, Math.abs(v.speed) * 1.1); } v.speed *= -0.25; } else { v.x = nx; v.z = nz; } }
       P.x = v.x; P.z = v.z;
       if (boat && mission.kind === 'boat') { const r = rings.find((q) => !q.done); if (r && Math.hypot(r.x - v.x, r.z - v.z) < 4.5) { r.done = true; toast('Ring ' + rings.filter((q) => q.done).length + ' / 6'); if (rings.every((q) => q.done)) done(mission.reward); } }
       }
@@ -601,6 +656,7 @@
     } else if (Q.pass && !vehicles.includes(Q.pass)) Q.pass = null;
     if (P.inside) { const r = roomOf(P.inside); Q.x = clamp(Q.x, r.ox - W.ROOM.w / 2 + 0.6, r.ox + W.ROOM.w / 2 - 0.6); Q.z = clamp(Q.z, r.oz - W.ROOM.d / 2 + 0.6, r.oz + W.ROOM.d / 2 - 0.6); }
     if (marker && mission.kind === 'drive' && Math.hypot(marker[0] - P.x, marker[1] - P.z) < 6) { marker = null; done(mission.reward); }
+    vehicles.forEach((v) => { if (v !== P.veh) knockStep(v, dt); });
     vehicles.forEach((v) => {
       if (!v.ai || v.route || v.racer || v.river) return;
       const a = nodePos(v.pi, v.pj), b = nodePos(v.ni, v.nj), dx = b[0] - a[0], dz = b[1] - a[1], l = v.len || 1, hx = dx / l, hz = dz / l, left = [hz, -hx];
@@ -629,6 +685,7 @@
     people.forEach((p) => {
       if (p.dead > 0) { p.fallT = (p.fallT || 0) + dt; p.dead -= dt; if (p.dead <= 0) placePerson(p); return; }
       if (Math.random() < 0.01) { const q0 = personPos(p); if (Math.hypot(q0[0] - P.x, q0[1] - P.z) > 230) { placePerson(p); return; } }
+      if (p.fight > 0) { fightStep(p, dt); if (p.fight > 0) return; }
       const sp = p.panic > 0 ? 5.5 : p.sp; p.panic -= dt; p.s += p.dir * sp * dt; p.walk += dt * sp * (p.panic > 0 ? 2.0 : 3.6);
       const q = personPos(p);
       if (P.veh && P.veh.type !== 'boat' && Math.abs(P.veh.speed) > 6 && Math.hypot(q[0] - P.x, q[1] - P.z) < 2.2) knockDown(p);
@@ -867,7 +924,7 @@
     people.forEach((p) => { if (p.dead > 0) return; const q = personPos(p); test(q[0], q[1], { p }); }); cops.forEach((c) => { if (!c.dead) test(c.x, c.z, { c }); }); animals.forEach((a) => { if (!(a.dead > 0)) test(a.x, a.z, { a }); }); return best; }
   function punch() { if (P.veh || P.mode !== 'foot' || punchT > 0 || P.inside) return; const t = punchTarget(false); if (t) P.yaw = Math.atan2(t.x - P.x, t.z - P.z); P.aiming = false; punchT = 0.42; punchHit = false; SND.whoosh(); }
   function punchStep(dt) { if (punchT <= 0) return; punchT -= dt; if (punchHit || punchT > 0.26) return; punchHit = true; const t = punchTarget(true); if (!t) return; SND.punch(); vib(25); const dir = P.yaw, pw = (1 + (save.neon.fit || 0) * 0.06) * (GS.knife ? 2.4 : 1); if (GS.knife) SND.flesh && SND.flesh(false, 1);
-    if (t.p) { const p = t.p; p.hp -= 34 * pw; p.barT = 3; p.hitDir = dir; for (let k = 0; k < 5; k++) blood.push({ x: t.x, y: W.groundY(t.x, t.z) + 1.55, z: t.z, vx: Math.sin(dir) * 1.5 + (Math.random() - 0.5), vy: 0.8 + Math.random(), vz: Math.cos(dir) * 1.5 + (Math.random() - 0.5), t: 5, s: 0.5 }); if (p.hp <= 0) knockDown(p); else { p.panic = 8; p.stag = 0.4; crime(1, t.x, t.z); } }
+    if (t.p) { const p = t.p; p.hp -= 34 * pw; p.barT = 3; p.hitDir = dir; for (let k = 0; k < 5; k++) blood.push({ x: t.x, y: W.groundY(t.x, t.z) + 1.55, z: t.z, vx: Math.sin(dir) * 1.5 + (Math.random() - 0.5), vy: 0.8 + Math.random(), vz: Math.cos(dir) * 1.5 + (Math.random() - 0.5), t: 5, s: 0.5 }); if (p.hp <= 0) knockDown(p); else { p.stag = 0.4; crime(1, t.x, t.z); angry(p); } }
     else if (t.c) { t.c.hp -= 25 * pw; t.c.barT = 4; if (t.c.hp <= 0) killCop(t.c, dir); else addWanted(P.wanted < 1 ? 1 : 0); }
     else if (t.a) hurtAnimal(t.a, 30 * pw, dir); }
   // ---------- take a car from its driver ----------
@@ -1166,6 +1223,6 @@
   if (window.KMTICK) await KMTICK(94, 'Starting the engine');
   window.addEventListener('resize', () => R.resize());
   requestAnimationFrame(frame);
-  window.NCgame = { Q, fxCount: () => fx.length, air, chasers, HK, hold, openBig: (o) => openBig(o),  act: () => action(), vfire: () => vehFire(), throwNade: () => throwNade(), nades: () => nades, copList: () => cops, openGuns: (o) => openGuns(o !== false), GS: () => GS, plane: () => plane, animals: () => animals, P, vehicles, cam, setMission, people, addWanted, setCam: (y, p) => { camYaw = y; camPitch = p; }, fire, weapon, personPos, setHour: (h) => { hour = h; R.setTime(h); }, action, setCamMode: (m) => { camMode = m; }, Q, switchHero, openWard, R, W, heroM, heroFace, looks, drawChar: W.drawChar, cops, get copsArr() { return cops; }, spawnCop, crime, damageVeh, enterBldg, toRoof, exitBldg, suite: (on) => { P.suite = on; }, aerial: (o) => { ovr = o; }, setWeather: (n) => { wxName = n; wxNext = (hour + 3) % 24; for (let i = 0; i < 4; i++) wx[i] = WX[n][i]; applyEnv(); }, openBig, setWaypoint: (w) => { waypoint = w; }, hitPerson: (p) => { const q = personPos(p), d = K.norm([q[0] - P.x, 0, q[1] - P.z]); for (let k = 0; k < 16; k++) blood.push({ x: q[0], y: 1.3, z: q[1], vx: d[0] * 2.2 + (Math.random() - 0.5) * 2.4, vy: 0.8 + Math.random() * 2, vz: d[2] * 2.2 + (Math.random() - 0.5) * 2.4, t: 8, s: 0.6 + Math.random() * 0.9 }); p.hitDir = Math.atan2(d[0], d[2]); knockDown(p); }, openPhone, post, setSlow: (v) => { slow = v; } };
+  window.NCgame = { Q, people, angry, ram, fxCount: () => fx.length, air, chasers, HK, hold, openBig: (o) => openBig(o),  act: () => action(), vfire: () => vehFire(), throwNade: () => throwNade(), nades: () => nades, copList: () => cops, openGuns: (o) => openGuns(o !== false), GS: () => GS, plane: () => plane, animals: () => animals, P, vehicles, cam, setMission, people, addWanted, setCam: (y, p) => { camYaw = y; camPitch = p; }, fire, weapon, personPos, setHour: (h) => { hour = h; R.setTime(h); }, action, setCamMode: (m) => { camMode = m; }, Q, switchHero, openWard, R, W, heroM, heroFace, looks, drawChar: W.drawChar, cops, get copsArr() { return cops; }, spawnCop, crime, damageVeh, enterBldg, toRoof, exitBldg, suite: (on) => { P.suite = on; }, aerial: (o) => { ovr = o; }, setWeather: (n) => { wxName = n; wxNext = (hour + 3) % 24; for (let i = 0; i < 4; i++) wx[i] = WX[n][i]; applyEnv(); }, openBig, setWaypoint: (w) => { waypoint = w; }, hitPerson: (p) => { const q = personPos(p), d = K.norm([q[0] - P.x, 0, q[1] - P.z]); for (let k = 0; k < 16; k++) blood.push({ x: q[0], y: 1.3, z: q[1], vx: d[0] * 2.2 + (Math.random() - 0.5) * 2.4, vy: 0.8 + Math.random() * 2, vz: d[2] * 2.2 + (Math.random() - 0.5) * 2.4, t: 8, s: 0.6 + Math.random() * 0.9 }); p.hitDir = Math.atan2(d[0], d[2]); knockDown(p); }, openPhone, post, setSlow: (v) => { slow = v; } };
   if (window.KMDONE) setTimeout(KMDONE, 260);
 })();
