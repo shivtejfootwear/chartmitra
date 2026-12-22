@@ -519,6 +519,14 @@
     vehicles.forEach((v) => { if (!v.air || v === P.veh || !v.abandoned) return; const fl = airFloor(v); v.climb = (v.climb || 0) - 13 * dt; v.y = Math.max(fl, v.y + v.climb * dt); const f = fwd(v.yaw); v.x += f[0] * v.speed * dt; v.z += f[1] * v.speed * dt; v.speed *= 1 - dt * 0.25; v.rot += dt * 12; v.bank = (v.bank || 0) + dt * 0.5; v.vy = v.y;
       if (v.y <= fl + 0.01) { if (v.climb < -7) { blast(v.x, fl, v.z, 9, true); if (v.home) { v.x = v.home[0]; v.z = v.home[1]; v.yaw = v.home[2]; v.y = v.vy = v.home[3]; } } v.abandoned = false; v.climb = 0; v.speed = 0; v.bank = 0; v.pitch = 0; } });
   }
+  // Neon City Speedway: the circuit itself is a race, two laps, with its own checkpoints
+  if (W.TRACK && W.TRACK.pts.length > 40) {
+    const tp = W.TRACK.pts, tn = tp.length, cps = [];
+    for (let lap = 0; lap < 2; lap++) for (let i = 1; i <= 14; i++) { const q = tp[Math.round(i * tn / 14) % tn]; cps.push([q[0], q[1], q[2]]); }
+    const st = tp[0], nx = tp[3];
+    RACES.push({ id: 'speedway', name: 'NEON CITY SPEEDWAY', start: [st[0], st[2]], yaw: Math.atan2(nx[0] - st[0], nx[2] - st[2]),
+      cps, gold: 7620 / 31, silver: 7620 / 25, bronze: 7620 / 19 });
+  }
   W._feat = { RAMPS, PKG, PICK, RACES, FS, race: () => sRace };
   // armour soaks 75% of any damage taken this frame
   function armorStep() { if (P.armor > 0 && P.hp < hpPrev) { const d = hpPrev - P.hp, a = Math.min(P.armor, d * 0.75); P.armor -= a; P.hp += a; } hpPrev = P.hp; }
@@ -548,27 +556,53 @@
   function otherVehHit(me, x, z) { const f = fwd(me.yaw), h = me.kit ? me.kit.hl - me.kit.hw : 0.9, pts = [-h, 0, h];
     return vehicles.find((v) => { if (v === me || (v.type === 'boat') !== (me.type === 'boat') || (v.air && v.y - W.terrainY(v.x, v.z) > 2.5)) return false; if (Math.hypot(v.x - x, v.z - z) > 22) return false; const lim = vRad(v) + vRad(me) * 0.95;
       return pts.some((o) => { const dn = segD(v, x + f[0] * o, z + f[1] * o); return dn < lim && dn < segD(v, me.x + f[0] * o, me.z + f[1] * o) - 0.001; }); }) || null; }
-  // a real hit: the car you ram gets thrown, spun, wrecked and noisy, and you keep most of your speed
+  // Real crashes are inelastic: momentum is conserved, kinetic energy is not, and what is lost
+  // goes into crumpling both cars. So: solve the impact along the contact normal with a low
+  // restitution, hand each car its new velocity, and bill the damage to the energy that vanished.
+  // The faster car keeps going and shoves the slower one along; a light car bouncing off a truck
+  // is thrown backwards while the truck barely slows.
+  const vMass = (v) => v.heavy ? 9 : v.type === 'bike' ? 0.35 : v.kit ? Math.max(0.9, (v.kit.hl * v.kit.hw) / 2.6) : 1.2;
   function ram(me, o) {
-    const sp = Math.abs(me.speed); if (sp < 9 || o.dead || o.type === 'boat' || (o.air && o.y - W.terrainY(o.x, o.z) > 2.5)) return false;
-    const mine = me.heavy ? 3.2 : me.kit ? Math.max(1, me.kit.hl / 2.2) : 1, his = o.heavy ? 3.2 : o.kit ? Math.max(1, o.kit.hl / 2.2) : 1;
-    const f = fwd(me.yaw), sg = Math.sign(me.speed || 1), dx = o.x - me.x, dz = o.z - me.z, dl = Math.hypot(dx, dz) || 1;
-    const kick = Math.min(34, sp * 0.95 * mine / his);                       // metres per second handed to the other car
-    o.kx = (o.kx || 0) + (f[0] * sg * 0.72 + dx / dl * 0.5) * kick;
-    o.kz = (o.kz || 0) + (f[1] * sg * 0.72 + dz / dl * 0.5) * kick;
-    o.kspin = (o.kspin || 0) + (dx * f[1] - dz * f[0] > 0 ? 1 : -1) * Math.min(5.5, kick * 0.2);
-    if (!o.heavy && kick > 20 && o.jy == null) { o.jy = (o.y != null ? o.y : W.groundY(o.x, o.z)) + 0.1; o.kvy = Math.min(7, kick * 0.22); }
-    o.ai = false; o.route = null; o.cruise = 0; o.speed = 0; o.rammed = 2.2;
-    damageVeh(o, 14 + sp * 1.5, true); damageVeh(me, sp * 0.3);
-    me.speed *= me.heavy ? 0.92 : 0.62; shake = Math.max(shake, Math.min(0.8, kick / 34)); vib(70);
-    SND.crash(Math.min(1, sp / 26));
-    const mx = (me.x + o.x) / 2, mz = (me.z + o.z) / 2, my = W.groundY(mx, mz) + 0.9;
-    spawnFx('spark', mx, my, mz, Math.min(10, 4 + (kick | 0) / 4), 6, 0.4, 0.9);
-    if (kick > 16) spawnFx('smoke', o.x, my, o.z, 4, 2.4, 1.1, 1.4);
+    if (o.dead || o.type === 'boat' || (o.air && o.y - W.terrainY(o.x, o.z) > 2.5)) return false;
+    const mf = fwd(me.yaw), of = fwd(o.yaw);
+    // full velocities, driven speed plus whatever knock each car is still carrying
+    const u1 = [mf[0] * me.speed + (me.kx || 0), mf[1] * me.speed + (me.kz || 0)];
+    const u2 = [of[0] * (o.speed || 0) + (o.kx || 0), of[1] * (o.speed || 0) + (o.kz || 0)];
+    let nx = o.x - me.x, nz = o.z - me.z; const nl = Math.hypot(nx, nz) || 1; nx /= nl; nz /= nl;
+    const un1 = u1[0] * nx + u1[1] * nz, un2 = u2[0] * nx + u2[1] * nz;
+    const rel = un1 - un2;                                  // closing speed along the contact normal
+    if (rel < 4) return false;                              // a nudge, not a crash
+    const m1 = vMass(me), m2 = vMass(o), e = 0.14;           // almost no bounce: the metal eats it
+    const v1 = (m1 * un1 + m2 * un2 + m2 * e * (un2 - un1)) / (m1 + m2);
+    const v2 = (m1 * un1 + m2 * un2 + m1 * e * (un1 - un2)) / (m1 + m2);
+    const d1 = v1 - un1, d2 = v2 - un2;                      // velocity each car gains or loses
+    const lost = 0.5 * (m1 * m2 / (m1 + m2)) * rel * rel * (1 - e * e);   // kinetic energy turned into damage
+    // full velocity each car leaves the impact with - no double counting with the driven speed
+    const w1 = [u1[0] + nx * d1, u1[1] + nz * d1], w2 = [u2[0] + nx * d2, u2[1] + nz * d2];
+    // off-centre hits spin the car that was struck
+    const lever = (-(o.x - me.x) * mf[1] + (o.z - me.z) * mf[0]) / nl;
+    o.kspin = (o.kspin || 0) + Math.max(-6, Math.min(6, -lever * Math.abs(d2) * 0.5));
+    me.kspin = (me.kspin || 0) + Math.max(-2.2, Math.min(2.2, lever * Math.abs(d1) * 0.12));
+    // a hard shunt lifts the lighter car off its wheels
+    if (!o.heavy && Math.abs(d2) > 13 && o.jy == null) { o.jy = (o.y != null ? o.y : W.groundY(o.x, o.z)) + 0.1; o.kvy = Math.min(7.5, Math.abs(d2) * 0.3); }
+    o.speed = 0; o.kx = w2[0]; o.kz = w2[1];                 // the car that was hit coasts on the new velocity
+    me.speed = w1[0] * mf[0] + w1[1] * mf[1];                // keep what is still along my heading
+    me.kx = w1[0] - mf[0] * me.speed; me.kz = w1[1] - mf[1] * me.speed;   // the rest slides me sideways
+    if (o.ai) { o.ai = false; o.route = null; o.cruise = 0; o.rammed = 2.4; }
+    // crumple: both cars pay, split by how much of the energy each one absorbs
+    const dmg = Math.min(260, lost * 0.085);
+    damageVeh(o, dmg * (m1 / (m1 + m2)) * 2, me === P.veh);
+    damageVeh(me, dmg * (m2 / (m1 + m2)) * 2, false);
+    const mx = me.x + nx * nl * 0.5, mz = me.z + nz * nl * 0.5, my = W.groundY(mx, mz) + 0.9;
+    spawnFx('spark', mx, my, mz, Math.min(11, 4 + (rel | 0) / 3), 6, 0.4, 0.95);
+    if (rel > 16) spawnFx('smoke', mx, my + 0.5, mz, 4, 2.4, 1.1, 1.4);
+    if (me === P.veh || o === P.veh) { shake = Math.max(shake, Math.min(0.85, rel / 30)); vib(70); }
+    SND.crash(Math.min(1, rel / 26));
     return true;
   }
   // knock velocity handed out by ram(): slides the car away, spins it, drops it back on its wheels
   function knockStep(v, dt) {
+    if (v.rammed > 0) { v.rammed -= dt; if (v.rammed <= 0 && !v.dead && v !== P.veh) v.ai = true; }
     if (!v.kx && !v.kz && !v.kspin) return false;
     const nx = v.x + v.kx * dt, nz = v.z + v.kz * dt;
     if (W.isLand(nx, nz) && !W.blocked(nx, nz, vRad(v) * 0.85)) { v.x = nx; v.z = nz; }
@@ -578,7 +612,6 @@
       if (v.jy <= g) { v.jy = null; v.kvy = null; v.susp = -0.22; if (Math.hypot(v.kx, v.kz) > 8) { SND.crash(0.45); damageVeh(v, 10); } } }
     const d = Math.max(0, 1 - dt * 2.6); v.kx *= d; v.kz *= d; v.kspin *= Math.max(0, 1 - dt * 3.4);
     if (Math.abs(v.kx) < 0.15 && Math.abs(v.kz) < 0.15 && Math.abs(v.kspin) < 0.1) { v.kx = v.kz = v.kspin = 0; }
-    if (v.rammed > 0) { v.rammed -= dt; if (v.rammed <= 0 && !v.dead) { v.ai = true; v.rammed = 0; } }
     return true;
   }
   // the player's car shoves a parked or slow car out of the way instead of sticking to it (tanks and APCs don't move)
@@ -639,7 +672,7 @@
       v.gas = gas;
       const f = fwd(v.yaw), nx = v.x + f[0] * v.speed * dt, nz = v.z + f[1] * v.speed * dt, ok = boat ? !W.isLand(nx, nz) : W.isLand(nx, nz);
       if (v.jy != null && v.jy - W.terrainY(nx, nz) > 2) { v.x = nx; v.z = nz; } else {
-      const rr = boat ? 1.6 : bike ? 0.6 : v.kit ? v.kit.hw : 1.2, hh = v.kit ? v.kit.hl - v.kit.hw : 0, wallHit = [-hh, 0, hh].some((o) => W.blocked(nx + f[0] * o, nz + f[1] * o, rr) && !W.blocked(v.x + f[0] * o, v.z + f[1] * o, rr)); const ov = !ok || wallHit ? null : otherVehHit(v, nx, nz); if (ov && v === P.veh && Math.abs(v.speed) < 9 && shove(v, ov, dt)) { v.x = nx; v.z = nz; v.speed *= 1 - Math.min(0.5, dt * 2.2); } else if (ov && !wallHit && ok && ram(v, ov)) { v.x = nx; v.z = nz; } else if (!ok || wallHit || ov) { if (Math.abs(v.speed) > 4) { vib(40); SND.crash(Math.min(1, Math.abs(v.speed) / 30)); if (Math.abs(v.speed) > 7) damageVeh(v, Math.abs(v.speed) * 1.1); } v.speed *= -0.25; } else { v.x = nx; v.z = nz; } }
+      const rr = boat ? 1.6 : bike ? 0.6 : v.kit ? v.kit.hw : 1.2, hh = v.kit ? v.kit.hl - v.kit.hw : 0, wallHit = [-hh, 0, hh].some((o) => W.blocked(nx + f[0] * o, nz + f[1] * o, rr) && !W.blocked(v.x + f[0] * o, v.z + f[1] * o, rr)); const ov = !ok || wallHit ? null : otherVehHit(v, nx, nz); if (ov && v === P.veh && Math.abs(v.speed) < 9 && shove(v, ov, dt)) { v.x = nx; v.z = nz; v.speed *= 1 - Math.min(0.5, dt * 2.2); } else if (ov && !wallHit && ok && ram(v, ov)) { /* the crash moved both cars */ } else if (!ok || wallHit || ov) { if (Math.abs(v.speed) > 4) { vib(40); SND.crash(Math.min(1, Math.abs(v.speed) / 30)); if (Math.abs(v.speed) > 7) damageVeh(v, Math.abs(v.speed) * 1.1); } v.speed *= -0.25; } else { v.x = nx; v.z = nz; } }
       P.x = v.x; P.z = v.z;
       if (boat && mission.kind === 'boat') { const r = rings.find((q) => !q.done); if (r && Math.hypot(r.x - v.x, r.z - v.z) < 4.5) { r.done = true; toast('Ring ' + rings.filter((q) => q.done).length + ' / 6'); if (rings.every((q) => q.done)) done(mission.reward); } }
       }
@@ -656,7 +689,7 @@
     } else if (Q.pass && !vehicles.includes(Q.pass)) Q.pass = null;
     if (P.inside) { const r = roomOf(P.inside); Q.x = clamp(Q.x, r.ox - W.ROOM.w / 2 + 0.6, r.ox + W.ROOM.w / 2 - 0.6); Q.z = clamp(Q.z, r.oz - W.ROOM.d / 2 + 0.6, r.oz + W.ROOM.d / 2 - 0.6); }
     if (marker && mission.kind === 'drive' && Math.hypot(marker[0] - P.x, marker[1] - P.z) < 6) { marker = null; done(mission.reward); }
-    vehicles.forEach((v) => { if (v !== P.veh) knockStep(v, dt); });
+    vehicles.forEach((v) => knockStep(v, dt));
     vehicles.forEach((v) => {
       if (!v.ai || v.route || v.racer || v.river) return;
       const a = nodePos(v.pi, v.pj), b = nodePos(v.ni, v.nj), dx = b[0] - a[0], dz = b[1] - a[1], l = v.len || 1, hx = dx / l, hz = dz / l, left = [hz, -hx];
@@ -1115,6 +1148,11 @@
   const DCOL = { downtown: '#B08A9C', casa: '#7FA86E', hills: '#8ABE78', forest: '#3E6E3E', docks: '#8A8E9A', industrial: '#8A7A6A' };
   function paintMap(c, X, Z, px, big) {
     const M = W.MAP; if (M && M.canvas) c.drawImage(M.canvas, X(M.x0), Z(M.z0), X(M.x0 + M.w) - X(M.x0), Z(M.z0 + M.h) - Z(M.z0));
+    if (W.TRACK && W.TRACK.pts.length) { const T = W.TRACK.pts;      // the speedway, drawn over the map
+      c.lineJoin = 'round'; c.lineCap = 'round';
+      c.strokeStyle = 'rgba(18,20,28,.9)'; c.lineWidth = (big ? 7 : 5) * px;
+      c.beginPath(); T.forEach((q, i) => i ? c.lineTo(X(q[0]), Z(q[2])) : c.moveTo(X(q[0]), Z(q[2]))); c.closePath(); c.stroke();
+      c.strokeStyle = '#FFD24A'; c.lineWidth = (big ? 3.2 : 2.2) * px; c.stroke(); }
     (W.POI || []).forEach((q) => { c.fillStyle = q[3]; c.beginPath(); c.arc(X(q[1]), Z(q[2]), (big ? 5 : 3.5) * px, 0, 7); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 1.2 * px; c.stroke(); if (big) { c.font = `800 ${Math.round(8 * px)}px Inter, sans-serif`; c.textAlign = 'left'; c.fillStyle = '#fff'; c.fillText(q[0], X(q[1]) + 7 * px, Z(q[2]) + 3 * px); } });
     if (big) { c.font = `900 ${Math.round(13 * px)}px Inter, sans-serif`; c.textAlign = 'center'; W.MAP_LABELS.forEach((q) => { c.fillStyle = 'rgba(0,0,0,.6)'; c.fillText(q[0], X(q[1]) + 2 * px, Z(q[2]) + 2 * px); c.fillStyle = '#fff'; c.fillText(q[0], X(q[1]), Z(q[2])); }); }
   }

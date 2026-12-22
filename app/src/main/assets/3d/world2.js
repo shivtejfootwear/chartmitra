@@ -125,6 +125,47 @@
       const h = Math.min(Math.max(H[k], RH[k] - bank), RH[k] + bank);
       H[k] = lerp(H[k], h, 1 - sstep(60, 72, d));
     }
+    // the race circuit: its own smoothed, gradient-capped height profile, flattened like a road.
+    // Where it crosses a highway it climbs onto a bridge instead of meeting the traffic at grade.
+    if (W.TRACK_PTS && W.TRACK_PTS.length) {
+      const tp = W.TRACK_PTS, tn = tp.length;
+      let th = tp.map((q) => Math.max(0.05, sampleArr(H, q[0], q[1], 0)));
+      for (let pass = 0; pass < 4; pass++) th = th.map((_, i) => { let s5 = 0, c = 0;
+        for (let k = -10; k <= 10; k++) { s5 += th[(i + k + tn * 2) % tn]; c++; } return s5 / c; });
+      // where the circuit meets a highway it must arrive at the road's own height, or the join
+      // leaves a step. The engine's ground is a single height field, so a two-level flyover is not
+      // possible here: these are proper level junctions, blended over 60 m either side.
+      // the RD / RH rasters already hold the distance to the nearest road and its height, so one
+      // sample per point replaces scanning every route point - this is on the start-up path
+      for (let pass = 0; pass < 3; pass++) {
+        for (let i = 0; i < tn; i++) { const q = tp[i], d = sampleArr(RD, q[0], q[1], 999);
+          if (d >= 60) continue; const rh = sampleArr(RH, q[0], q[1], th[i]);
+          th[i] += (rh - th[i]) * (1 - d / 60) * 0.75; }
+        th = th.map((_, i) => { let s6 = 0, c = 0; for (let k = -6; k <= 6; k++) { s6 += th[(i + k + tn * 2) % tn]; c++; } return s6 / c; });
+      }
+      // gradient cap last, so the junction blending cannot put a step back in. ~11 m between
+      // points, so 1.1 m a step is a 1-in-10 climb - steep for a circuit but drivable.
+      for (let pass = 0; pass < 60; pass++) { let moved = 0;
+        for (let i = 0; i < tn; i++) { const j = (i + 1) % tn, dh = th[j] - th[i], mx = 1.1;
+          if (Math.abs(dh) > mx) { const f = (Math.abs(dh) - mx) / 2 * Math.sign(dh); th[i] += f; th[j] -= f; moved++; } }
+        if (!moved) break; }
+      for (let pass = 0; pass < 3; pass++) th = th.map((_, i) => { let s7 = 0, c = 0;
+        for (let k = -4; k <= 4; k++) { s7 += th[(i + k + tn * 2) % tn]; c++; } return s7 / c; });
+      W.TRACK = { loop: true, start: 0, pts: tp.map((q, i) => [q[0], Math.max(0.05, th[i]), q[1]]) };
+      // flatten the ground under the circuit, with banks either side, exactly like a road
+      W.TRACK.pts.forEach((q) => {
+        const i0 = Math.floor((q[0] - 44 - X0) / CS), i1 = Math.ceil((q[0] + 44 - X0) / CS), j0 = Math.floor((q[2] - 44 - Z0) / CS), j1 = Math.ceil((q[2] + 44 - Z0) / CS);
+        for (let ii = Math.max(0, i0); ii <= Math.min(NX - 1, i1); ii++) for (let jj = Math.max(0, j0); jj <= Math.min(NZ - 1, j1); jj++) {
+          const k = ii * NZ + jj, d = Math.hypot(X0 + ii * CS - q[0], Z0 + jj * CS - q[2]);
+          if (d > 44 || !LD[k]) continue;
+          const bank = Math.max(0, d - 14) * 0.5, h2 = Math.min(Math.max(H[k], q[1] - bank), q[1] + bank);
+          H[k] = lerp(H[k], h2, 1 - sstep(34, 44, d)); } });
+          // teach roadDist about the circuit: every "keep clear of the road" test then keeps the
+      // racing line clear of trees, bushes, cones and parked cars as well
+      W.TRACK.pts.forEach((q) => { const i0 = Math.floor((q[0] - 30 - X0) / CS), i1 = Math.ceil((q[0] + 30 - X0) / CS), j0 = Math.floor((q[2] - 30 - Z0) / CS), j1 = Math.ceil((q[2] + 30 - Z0) / CS);
+        for (let ii = Math.max(0, i0); ii <= Math.min(NX - 1, i1); ii++) for (let jj = Math.max(0, j0); jj <= Math.min(NZ - 1, j1); jj++) {
+          const k = ii * NZ + jj, d = Math.hypot(X0 + ii * CS - q[0], Z0 + jj * CS - q[2]); if (d < RD[k]) RD[k] = d; } });
+    }
     W.routePts = []; W.routes.forEach((r, ri) => r.pts.forEach((p, s) => { if (s % 4 === 0) W.routePts.push([ri, p[0], p[2], s]); }));
     // the ring road's river bridge
     let best = 1e9; W.routes[0].pts.forEach((p) => { if (Math.abs(p[0] + 390) < best && p[2] > 560) { best = Math.abs(p[0] + 390); W.RING_BRIDGE = p[2]; } });

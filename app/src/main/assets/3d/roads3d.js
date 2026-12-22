@@ -45,6 +45,12 @@
         if (!(W.inCity && W.inCity(a[0], a[2]) && W.inCity(b[0], b[2]))) { const ya = a[1] + 0.1, yb = b[1] + 0.1;
           quad([a[0] + na[0] * H, ya, a[2] + na[1] * H], [a[0] - na[0] * H, ya, a[2] - na[1] * H], [b[0] - nb[0] * H, yb, b[2] - nb[1] * H], [b[0] + nb[0] * H, yb, b[2] + nb[1] * H], 0, v, 1, v, 1, v2, 0, v2, [na[2], 0, na[3]]); }
         v = v2 % 1000; } });
+    // the race circuit: a wider ribbon of the same asphalt, with pillars where it bridges a highway
+    if (W.TRACK && W.TRACK.pts.length) { const T = W.TRACK, p = T.pts, n = p.length, TH = W.TRACK_HW || 8.5; let v = 0;
+      const nr = p.map((q, i) => { const a = p[(i - 1 + n) % n], b = p[(i + 1) % n], dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz) || 1; return [-dz / l, dx / l, dx / l, dz / l]; });
+      for (let i = 0; i < n; i++) { const a = p[i], b = p[(i + 1) % n], na = nr[i], nb = nr[(i + 1) % n], L = Math.hypot(b[0] - a[0], b[2] - a[2]), v2 = v + L / 12, ya = a[1] + 0.1, yb = b[1] + 0.1;
+        quad([a[0] + na[0] * TH, ya, a[2] + na[1] * TH], [a[0] - na[0] * TH, ya, a[2] - na[1] * TH], [b[0] - nb[0] * TH, yb, b[2] - nb[1] * TH], [b[0] + nb[0] * TH, yb, b[2] + nb[1] * TH], 0, v, 1, v, 1, v2, 0, v2, [na[2], 0, na[3]]);
+        v = v2 % 1000; } }
     const data = new Float32Array(d), vao = gl.createVertexArray(), vb = gl.createBuffer(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
     [[0, 3, 0], [1, 2, 12], [2, 3, 20]].forEach((a) => { gl.enableVertexAttribArray(a[0]); gl.vertexAttribPointer(a[0], a[1], gl.FLOAT, false, 32, a[2]); }); gl.bindVertexArray(null);
     const tex = {}; ['col', 'nrm', 'rgh'].forEach((k) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(k === 'nrm' ? [128, 128, 255, 255] : k === 'rgh' ? [200, 200, 200, 255] : [70, 70, 72, 255])); tex[k] = t;
